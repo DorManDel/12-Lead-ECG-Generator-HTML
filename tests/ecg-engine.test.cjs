@@ -64,9 +64,9 @@ test("AV block variants and ventricular arrest have distinct event rules", () =>
   assert.equal(create("asystole").sample("II", 780), 0);
 });
 
-test("all 30 presets produce finite samples and honor the limb-lead equations", () => {
+test("all 31 presets produce finite samples and honor the limb-lead equations", () => {
   const modes = Object.keys(ECG.rhythmProfiles);
-  assert.equal(modes.length, 30);
+  assert.equal(modes.length, 31);
   for (const preset of modes) {
     const { sample } = create(preset, { noiseType: "mains", noiseAmount: 70 });
     for (let time = 0; time < 8000; time += 17) {
@@ -78,6 +78,41 @@ test("all 30 presets produce finite samples and honor the limb-lead equations", 
       nearly(sample("aVF", time), leadII - leadI / 2);
       assert.ok(ECG.leads.every(lead => Number.isFinite(sample(lead, time))), preset);
     }
+  }
+});
+
+test("right-sided layout keeps limb leads and V1/V2 and prints sampled right-chest leads", () => {
+  const right = ECG.leadOrder(true);
+  assert.deepEqual(Array.from(right).filter(lead => /^V/.test(lead)).sort(), ["V1", "V2", "V3R", "V4R", "V5R", "V6R"]);
+  assert.deepEqual(Array.from(right).filter(lead => !/^V/.test(lead)), Array.from(ECG.leads).filter(lead => !/^V/.test(lead)));
+  const ordinary = create("stemiInferior");
+  const rightInjury = create("stemiInferiorRV");
+  const beat = ordinary.timeline.ventricular.find(event => event.time > 0);
+  const plateau = beat.time + ordinary.config.qrs + 44;
+  assert.ok(rightInjury.sample("V4R", plateau) - ordinary.sample("V4R", plateau) > .25);
+  assert.ok(ordinary.sample("V4", beat.time + 36) !== ordinary.sample("V4R", beat.time + 36));
+  const print = ECG.printSheet(rightInjury, 1, true);
+  assert.match(print, /data-trace="V4R"/);
+  assert.doesNotMatch(print, /data-trace="V4"/);
+  assert.doesNotMatch(print, /NaN|Infinity/);
+});
+
+test("the display gain leaves room for complete AV block and remains monotonic across the slider", () => {
+  const signal = create("av3");
+  const unit = 10;
+  const height = 166;
+  const lanes = ECG.leads.map(lead => Array.from({ length: 1500 }, (_, index) => signal.sample(lead, index * 4)));
+  const fitted = Math.min(...lanes.map(samples => ECG.maxTraceGain(samples, height, unit)));
+  const base = Math.min(10, fitted / 1.3);
+  let previous = 0;
+  for (const percent of [10, 50, 100, 130]) {
+    const gain = base * percent / 100;
+    assert.ok(gain > previous);
+    previous = gain;
+    assert.ok(lanes.every(samples => samples.every(sample => {
+      const y = height * .57 - sample * gain * unit;
+      return y > 0 && y < height;
+    })));
   }
 });
 

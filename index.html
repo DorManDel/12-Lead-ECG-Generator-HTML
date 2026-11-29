@@ -87,7 +87,10 @@
           <img class="btn-svg-icon" src="assets/icons/help.svg" alt="" aria-hidden="true" />
         </button>
 
-        <a class="header-btn" href="mobile/">Mobile preview</a>
+        <a class="header-btn mobile-preview-btn" href="mobile/" aria-label="Mobile preview" title="Open mobile layout">
+          <svg class="btn-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 5h3m-2 13.5h1" stroke-linecap="round"/></svg>
+          <span class="btn-text">Mobile preview</span>
+        </a>
         <button id="printBtn" type="button" class="header-btn print-header-btn">
           <img class="btn-svg-icon" src="assets/icons/print.svg" alt="" aria-hidden="true" />
           <span class="btn-text">Print / PDF</span>
@@ -110,7 +113,7 @@
         <div class="control-area">
 
           <div class="control-grid">
-            <div class="field field-heart">
+            <div class="field field-heart" data-ecg-tip="heart">
 
               <!-- Top helper text -->
               <div class="field-helper-row">
@@ -123,7 +126,7 @@
               <!-- Input row -->
               <div class="hr-input-row">
                 <div class="recommended-wrapper">
-                  <button id="recommendedHrBtn" type="button" class="mini-inline-btn">
+                  <button id="recommendedHrBtn" data-ecg-tip="recommended" type="button" class="mini-inline-btn">
                     Recommended
                   </button>
                 </div>
@@ -139,7 +142,7 @@
 
             </div>
 
-            <label class="field field-wide field-rhythm">
+            <label class="field field-wide field-rhythm" data-ecg-tip="rhythm">
 
               <div class="field-helper-row">
                 <span class="tip-label hidden-helper">Hover for Tips &amp; How to use</span>
@@ -151,7 +154,7 @@
               <small class="control-note invisible-note">.</small>
             </label>
 
-            <label class="field field-wide field-noise">
+            <label class="field field-wide field-noise" data-ecg-tip="noise">
 
               <div class="field-helper-row">
                 <span class="tip-label hidden-helper">Hover for Tips &amp; How to use</span>
@@ -168,21 +171,21 @@
               <small class="control-note invisible-note">.</small>
             </label>
 
-            <label class="field checkbox-field field-right-ecg">
+            <label class="field checkbox-field field-right-ecg" data-ecg-tip="right">
 
               <div class="field-helper-row">
                 <span class="tip-label hidden-helper">Hover for Tips &amp; How to use</span>
               </div>
 
-              <span class="field-title">Right-sided ECG (unavailable)</span>
+              <span class="field-title">Right-sided ECG</span>
 
-              <input type="checkbox" disabled />
+              <input id="rightSidedToggle" type="checkbox" />
 
               <small class="control-note invisible-note">.</small>
 
             </label>
 
-            <label class="field field-wide compact-slider field-signal-height">
+            <label class="field field-wide compact-slider field-signal-height" data-ecg-tip="height">
 
               <div class="field-helper-row">
                 <span class="tip-label hidden-helper">Hover for Tips &amp; How to use</span>
@@ -195,7 +198,7 @@
 
               <input id="signalHeightSlider" type="range" min="10" max="130" value="100" />
 
-              <small class="control-note default-note">Default: 100%</small>
+              <small id="desktopGain" class="control-note default-note">Display gain</small>
 
             </label>
           </div>
@@ -282,7 +285,7 @@
         <section class="drawer-section">
           <h3>Timing</h3>
 
-          <label class="drawer-slider">
+          <label class="drawer-slider" data-ecg-tip="pr">
             <span class="drawer-label">
               <img class="drawer-label-icon" src="assets/icons/wave/beat-spacing.svg" alt="" aria-hidden="true" />
               <span>PR interval:</span>
@@ -295,7 +298,7 @@
         <section class="drawer-section">
           <h3>Wave Heights</h3>
 
-          <label class="drawer-slider">
+          <label class="drawer-slider" data-ecg-tip="p">
             <span class="drawer-label">
               <img class="drawer-label-icon" src="assets/icons/wave/p-wave.svg" alt="" aria-hidden="true" />
               <span>P height:</span>
@@ -304,7 +307,7 @@
             <input id="drawerPHeightSlider" type="range" min="0" max="350" value="100" />
           </label>
 
-          <label class="drawer-slider">
+          <label class="drawer-slider" data-ecg-tip="q">
             <span class="drawer-label">
               <img class="drawer-label-icon" src="assets/icons/wave/q-depth.svg" alt="" aria-hidden="true" />
               <span>Q depth:</span>
@@ -313,7 +316,7 @@
             <input id="drawerQDepthSlider" type="range" min="0" max="350" value="100" />
           </label>
 
-          <label class="drawer-slider">
+          <label class="drawer-slider" data-ecg-tip="r">
             <span class="drawer-label">
               <img class="drawer-label-icon" src="assets/icons/wave/r-height.svg" alt="" aria-hidden="true" />
               <span>R height:</span>
@@ -322,7 +325,7 @@
             <input id="drawerRHeightSlider" type="range" min="0" max="400" value="100" />
           </label>
 
-          <label class="drawer-slider">
+          <label class="drawer-slider" data-ecg-tip="s">
             <span class="drawer-label">
               <img class="drawer-label-icon" src="assets/icons/wave/s-depth.svg" alt="" aria-hidden="true" />
               <span>S depth:</span>
@@ -331,7 +334,7 @@
             <input id="drawerSDepthSlider" type="range" min="0" max="350" value="100" />
           </label>
 
-          <label class="drawer-slider">
+          <label class="drawer-slider" data-ecg-tip="tw">
             <span class="drawer-label">
               <img class="drawer-label-icon" src="assets/icons/wave/t-wave.svg" alt="" aria-hidden="true" />
               <span>T height:</span>
@@ -344,7 +347,7 @@
         <section class="drawer-section">
           <h3>Wave Widths</h3>
 
-          <label class="drawer-slider">
+          <label class="drawer-slider" data-ecg-tip="qrs">
             <span class="drawer-label">
               <img class="drawer-label-icon" src="assets/icons/wave/qrs-width.svg" alt="" aria-hidden="true" />
               <span>QRS width:</span>
@@ -353,7 +356,7 @@
             <input id="drawerQrsWidthSlider" type="range" min="25" max="450" value="100" />
           </label>
 
-          <label class="drawer-slider">
+          <label class="drawer-slider" data-ecg-tip="twidth">
             <span class="drawer-label">
               <img class="drawer-label-icon" src="assets/icons/wave/t-width.svg" alt="" aria-hidden="true" />
               <span>T width:</span>
@@ -462,7 +465,9 @@
   <script src="js/ecg-print.js"></script>
 
   <div id="printPaper" class="print-paper"></div>
+  <div id="desktopTip" class="desktop-tip" role="tooltip" hidden></div>
   <script src="js/ecg-controls.js"></script>
+  <script src="js/ecg-education.js"></script>
   <script src="script.js"></script>
 
 </body>

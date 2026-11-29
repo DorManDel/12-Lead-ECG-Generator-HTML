@@ -104,6 +104,7 @@ const controls = {
 
   signalHeightSlider: document.getElementById("signalHeightSlider"),
   signalHeightValue: document.getElementById("signalHeightValue"),
+  rightSidedToggle: document.getElementById("rightSidedToggle"),
 
 
   gridOpacitySlider: document.getElementById("gridOpacitySlider"),
@@ -124,6 +125,7 @@ const DEFAULT_PREFS = {
   heartRate: 75,
   rhythm: "normal",
   noiseLevel: "0",
+  rightSided: false,
 
   pr: 160,
 
@@ -184,6 +186,7 @@ function readPrefsFromUI() {
   prefs.darkMode = controls.darkModeToggle.checked;
   prefs.pageScale = Number(controls.pageScaleSlider.value);
   prefs.signalHeight = Number(controls.signalHeightSlider.value);
+  prefs.rightSided = controls.rightSidedToggle.checked;
   prefs.gridOpacity = Number(controls.gridOpacitySlider.value);
 
   prefs.heartRate = Number(controls.heartRate.value);
@@ -217,6 +220,7 @@ function applyPrefsToUI() {
   controls.darkModeToggle.checked = prefs.darkMode;
   controls.pageScaleSlider.value = prefs.pageScale;
   controls.signalHeightSlider.value = prefs.signalHeight;
+  controls.rightSidedToggle.checked = prefs.rightSided;
   controls.gridOpacitySlider.value = prefs.gridOpacity;
 
   controls.heartRate.value = prefs.heartRate;
@@ -454,8 +458,8 @@ function createCurrentSignal() {
  * Time Complexity: O(1)
  * Space Complexity: O(1)
  */
-function drawCalibrationPulse(x, y) {
-  const { speed, gain, pulseMs, pulseMv } = window.ECG.calibration;
+function drawCalibrationPulse(x, y, gain) {
+  const { speed, pulseMs, pulseMv } = window.ECG.calibration;
   const unit = 10;
   const rise = gain * pulseMv * unit;
   const span = speed * pulseMs / 1000 * unit;
@@ -509,27 +513,25 @@ function drawWatermark() {
   ctx.restore();
 }
 
-function drawLead(label, x, y, width, height, signal, startMs = 0) {
+function drawLead(lane, gain) {
+  const { lead, x, y, height, samples } = lane;
   const baseline = y + height * .57;
-  const { speed, gain } = window.ECG.calibration;
-  const gridUnit = 10;
-  const msPerPixel = 1000 / (speed * gridUnit);
-  const pixelsPerMv = gain * gridUnit * prefs.signalHeight / 100;
+  const pixelsPerMv = gain * 10;
 
   ctx.save();
   ctx.beginPath();
-  ctx.rect(x, y, width, height);
+  ctx.rect(x, y, samples.length, height);
   ctx.clip();
   ctx.fillStyle = "#111";
   ctx.textAlign = "left";
   ctx.direction = "ltr";
   ctx.font = "700 22px Rubik, Arial";
-  ctx.fillText(label, x + 8, y + 26);
+  ctx.fillText(lead, x + 8, y + 26);
   ctx.beginPath();
   ctx.strokeStyle = "#171717";
   ctx.lineWidth = 2.2;
-  for (let px = 0; px < width; px++) {
-    const drawY = baseline - signal.sample(label, startMs + px * msPerPixel) * pixelsPerMv;
+  for (const [px, sample] of samples.entries()) {
+    const drawY = baseline - sample * pixelsPerMv;
     if (px === 0) ctx.moveTo(x, drawY);
     else ctx.lineTo(x + px, drawY);
   }
@@ -571,14 +573,26 @@ function drawAllLeads(shouldReadUI = true) {
   const leadHeight = 200;
   const msPerPixel = 1000 / (window.ECG.calibration.speed * 10);
 
-  window.ECG.leads.forEach((lead, index) => {
+  const sampleLane = (lead, x, y, width, height, startMs) => ({
+    lead, x, y, height,
+    samples: Array.from({ length: width }, (_, index) => signal.sample(lead, startMs + index * msPerPixel))
+  });
+  const lanes = window.ECG.leadOrder(prefs.rightSided).map((lead, index) => {
     const col = index % 4;
     const row = Math.floor(index / 4);
-    drawLead(lead, marginX + col * leadWidth, marginY + row * leadHeight,
-      leadWidth - 28, leadHeight - 34, signal, col * leadWidth * msPerPixel);
+    return sampleLane(lead, marginX + col * leadWidth, marginY + row * leadHeight,
+      leadWidth - 28, leadHeight - 34, col * leadWidth * msPerPixel);
   });
-  drawLead("II", marginX, 770, 1430, 170, signal);
-  drawCalibrationPulse(20, marginY + (leadHeight - 34) * .57);
+  lanes.push(sampleLane("II", marginX, 770, 1430, 170, 0));
+
+  // Set one display gain for all lanes, with headroom for the full slider range.
+  const maxScale = Number(controls.signalHeightSlider.max) / 100;
+  const fitted = Math.min(...lanes.map(lane => window.ECG.maxTraceGain(lane.samples, lane.height, 10)));
+  const viewGain = Math.min(window.ECG.calibration.gain, fitted / maxScale) * prefs.signalHeight / 100;
+  for (const lane of lanes) drawLead(lane, viewGain);
+  drawCalibrationPulse(20, marginY + (leadHeight - 34) * .57, viewGain);
+  document.getElementById("desktopGain").textContent = `Display gain: ${viewGain.toFixed(1)} mm/mV`;
+  canvas.setAttribute("aria-label", prefs.rightSided ? "Right-sided 12-lead ECG" : "Standard 12-lead ECG");
 
   drawWatermark();
 }
@@ -777,6 +791,7 @@ controls.fitPageScaleBtn.addEventListener("click", function () {
 [
   controls.heartRate,
   controls.noiseLevel,
+  controls.rightSidedToggle,
 ].forEach(function (input) {
   input.addEventListener("input", liveUpdateSettings);
   input.addEventListener("change", liveUpdateSettings);
@@ -805,7 +820,7 @@ controls.rhythm.addEventListener("change", () => {
 
 window.addEventListener("beforeprint", () => {
   readPrefsFromUI();
-  document.getElementById("printPaper").innerHTML = window.ECG.printSheet(createCurrentSignal(), prefs.gridOpacity / 100);
+  document.getElementById("printPaper").innerHTML = window.ECG.printSheet(createCurrentSignal(), prefs.gridOpacity / 100, prefs.rightSided);
 });
 
 controls.drawerResetWaveformBtn.addEventListener("click", function () {
@@ -839,3 +854,58 @@ if (assertRequiredElements()) {
 }
 
 /* #endregion */
+const desktopTip = document.getElementById("desktopTip");
+let desktopTipAnchor;
+
+function hideDesktopTip() {
+  if (!desktopTipAnchor) return;
+  desktopTipAnchor.removeAttribute("aria-describedby");
+  desktopTipAnchor = null;
+  desktopTip.hidden = true;
+}
+
+function showDesktopTip(anchor) {
+  if (!anchor || anchor === desktopTipAnchor) return;
+  hideDesktopTip();
+  const key = anchor.dataset.ecgTip;
+  const { education } = window.ECG;
+  const profile = getProfile(controls.rhythm.value);
+  const settings = {
+    heart: ["Heart rate", "Adjusts the simulated beat rate in BPM. " + education.presetHint(profile)],
+    recommended: ["Recommended", education.presetHint(profile) + " This resets the simulator's BPM for the current rhythm."],
+    rhythm: [profile.label, profile.description + " " + education.presetHint(profile)],
+    noise: ["Noise", "Adds simulated muscle interference. Clean disables the artifact. Higher levels increase its amplitude."],
+    right: ["Right-sided ECG", "Displays V3R–V6R instead of V3–V6, with standard limb leads, V1 and V2. Also applies to Print / PDF."],
+    height: ["Signal height", "Changes screen amplitude from left to right. The print gain remains 10 mm/mV."]
+  };
+  const label = anchor.querySelector(".drawer-label span")?.textContent.replace(/:$/, "");
+  const [title, message] = settings[key] ?? [label, education.waveTips[key]];
+
+  desktopTipAnchor = anchor;
+  anchor.setAttribute("aria-describedby", "desktopTip");
+  desktopTip.innerHTML = `<strong>${title}</strong><span>${message}</span>${education.waveDiagram(key)}`;
+  desktopTip.hidden = false;
+  const target = anchor.getBoundingClientRect();
+  const tooltip = desktopTip.getBoundingClientRect();
+  const left = Math.min(innerWidth - tooltip.width - 10, Math.max(10, target.left));
+  const below = target.bottom + 8;
+  const top = below + tooltip.height <= innerHeight ? below : Math.max(10, target.top - tooltip.height - 8);
+  desktopTip.style.left = left + "px";
+  desktopTip.style.top = top + "px";
+}
+
+for (const [enter, leave] of [["pointerover", "pointerout"], ["focusin", "focusout"]]) {
+  document.addEventListener(enter, event => showDesktopTip(event.target.closest("[data-ecg-tip]")));
+  document.addEventListener(leave, event => {
+    if (!desktopTipAnchor || desktopTipAnchor.contains(event.relatedTarget)) return;
+    hideDesktopTip();
+  });
+}
+controls.rhythm.addEventListener("change", () => {
+  const anchor = desktopTipAnchor;
+  if (anchor?.dataset.ecgTip !== "rhythm") return;
+  hideDesktopTip();
+  showDesktopTip(anchor);
+});
+window.addEventListener("resize", hideDesktopTip);
+document.addEventListener("scroll", hideDesktopTip, true);

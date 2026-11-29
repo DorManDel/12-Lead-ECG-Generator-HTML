@@ -15,7 +15,20 @@
     return "M" + points.join("L");
   }
 
-  function svgContents(signal, { width, height, unit, lead = "II", layout = "focus", prefix = "screen", print = false, gridOpacity = 1, columns = 4, screenGain = gain }) {
+  function maxTraceGain(samples, height, unit, baselineFraction = .57) {
+    let positive = 0;
+    let negative = 0;
+    for (const sample of samples) {
+      positive = Math.max(positive, sample);
+      negative = Math.max(negative, -sample);
+    }
+    const padding = height * .04;
+    return Math.min((height * baselineFraction - padding) / (unit * positive),
+      (height * (1 - baselineFraction) - padding) / (unit * negative));
+  }
+
+  function svgContents(signal, { width, height, unit, lead = "II", layout = "focus", prefix = "screen",
+    print = false, gridOpacity = 1, columns = 4, screenGain = gain, rightSided = false }) {
     const major = unit * 5;
     const textSize = print ? 2.7 : Math.max(12, unit * 2.8);
     const text = (x, y, label, size = textSize) => `<text x="${x}" y="${y}" font-family="Arial,sans-serif" font-size="${size}" font-weight="600" fill="#30424d">${label}</text>`;
@@ -46,9 +59,7 @@
       const rows = print ? 4 : Math.ceil(ECG.leads.length / columns);
       const row = (height - top - (print ? 9 : unit * 2)) / rows;
       const column = (width - left - margin) / columns;
-      const leadNames = columns === 2
-        ? ["I", "V1", "II", "V2", "III", "V3", "aVR", "V4", "aVL", "V5", "aVF", "V6"]
-        : ECG.leads;
+      const leadNames = ECG.leadOrder(rightSided, columns);
       leadNames.forEach((name, index) => {
         const col = index % columns;
         const start = print ? col * column / (unit * speed) * 1000 : 0;
@@ -62,7 +73,7 @@
         const span = speed * pulseMs / 1000 * unit;
         svg += `<path data-calibration d="M${margin} ${y.toFixed(2)}h2v-${rise}h${span}v${rise}h2"
           stroke="#1e2631" stroke-width="${unit * .32}" fill="none"/>`;
-        svg += text(margin, 7, "ECG Studio · Synthetic ECG");
+        svg += text(margin, 7, rightSided ? "ECG Studio · Synthetic ECG · Right-sided" : "ECG Studio · Synthetic ECG");
         svg += text(margin, 13, ECG.rhythmProfiles[signal.config.preset].label);
         svg += text(width - 49, 7, "25 mm/s · 10 mm/mV");
         svg += text(width - 49, 13, "1 mV · 200 ms");
@@ -78,4 +89,5 @@
   }
 
   ECG.svgContents = svgContents;
+  ECG.maxTraceGain = maxTraceGain;
 })();

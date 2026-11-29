@@ -18,6 +18,7 @@
   const stShift = {
     stemiAnterior: { V1: .14, V2: .28, V3: .30, V4: .22, V5: .06, I: .04, II: -.10 },
     stemiInferior: { I: -.10, II: .24, V1: -.07, V2: -.06 },
+    stemiInferiorRV: { I: -.10, II: .24, V1: .10, V2: -.06, V3R: .19, V4R: .30, V5R: .20, V6R: .13 },
     stemiLateral: { I: .23, II: .02, V5: .25, V6: .25 },
     stemiPosterior: { V1: -.16, V2: -.24, V3: -.18 },
     hypokalemia: { I: -.08, II: -.13, V2: -.10, V3: -.13, V4: -.13, V5: -.12, V6: -.10 },
@@ -105,7 +106,8 @@
         if (dt >= widthLimit) break;
         const width = widths[index];
         const ectopic = event.kind !== "sinus";
-        const ventricularAxis = (lead === "I" ? -.72 : lead === "II" ? .92 : r - .49);
+        const escapeScale = event.kind === "escape" ? .66 : 1;
+        const ventricularAxis = (lead === "I" ? -.72 : lead === "II" ? .92 : r - .49) * escapeScale;
         const envelope = preset === "torsades" ? Math.sin(event.index * .54) : 1;
         if (ectopic) {
           voltage += ventricularAxis * envelope * (

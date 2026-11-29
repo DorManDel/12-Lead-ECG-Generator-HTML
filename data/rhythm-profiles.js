@@ -40,6 +40,7 @@ window.ECG.rateRange = Object.freeze({ min: 1, max: 300 });
     "ST and repolarization": {
       stemiAnterior: ["Anterior ST elevation pattern", 80, "sinus", "Illustrative anterior ST elevation centered on V1–V4."],
       stemiInferior: ["Inferior ST elevation pattern", 75, "sinus", "Illustrative inferior ST elevation in II, III and aVF."],
+      stemiInferiorRV: ["Inferior ST elevation + RV involvement", 75, "sinus", "Illustrative inferior ST elevation with additional right ventricular changes. Switch to Right-sided ECG to compare V3R–V6R."],
       stemiLateral: ["Lateral ST elevation pattern", 75, "sinus", "Illustrative lateral ST elevation in I, aVL and V5–V6."],
       stemiPosterior: ["Posterior injury pattern", 75, "sinus", "Illustrative reciprocal ST depression and tall R waves in V1–V3."],
       hyperkalemia: ["Hyperkalemia pattern", 75, "sinus", "Narrow, peaked T waves with reduced P amplitude in this example.", { qrs: 110, p: 40, tw: 185, twidth: 55 }],
