@@ -227,3 +227,10 @@ test("guide lead connections distinguish the ten electrodes from twelve electric
     assert.doesNotMatch(svg, /NaN|Infinity/);
   }
 });
+
+
+test("printed author signature is embedded higher in the paper and translucent", () => {
+  const print = ECG.printSheet(create("normal"));
+  assert.match(print, /<text x="263" y="145" text-anchor="end"[^>]*\s+font-size="5\.5"[^>]*opacity="\.48"[^>]*data-signature>Made by Dor Mandel<\/text>/);
+  assert.match(print, /data-calibration d="M4 36.10h2v-10h5v10h2"/);
+});

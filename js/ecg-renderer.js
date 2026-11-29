@@ -77,8 +77,8 @@
         if (includeRhythm) svg += text(margin, 13, ECG.rhythmProfiles[signal.config.preset].label);
         svg += text(width - 49, 7, "25 mm/s · 10 mm/mV");
         svg += text(width - 49, 13, "1 mV · 200 ms");
-        svg += `<text x="${width - margin}" y="154" text-anchor="end" font-family="Arial,sans-serif"
-          font-size="4.3" font-weight="700" fill="#30424d" data-signature>Made by Dor Mandel</text>`;
+        svg += `<text x="${width - margin}" y="${height - 13}" text-anchor="end" font-family="Arial,sans-serif"
+          font-size="5.5" font-weight="700" fill="#30424d" opacity=".48" pointer-events="none" data-signature>Made by Dor Mandel</text>`;
       }
     } else {
       const margin = unit * 2.5;

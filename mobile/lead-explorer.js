@@ -50,10 +50,12 @@
     '<div class="explorer-live"><div class="explorer-live-heading"><h4 data-ex-name></h4><span data-ex-formula></span></div><p data-ex-description></p><div data-ex-trace></div></div>'+
     '<p class="explorer-caption" data-ex-scale></p><div data-ex-comparison class="explorer-comparison" hidden></div>'+
     '<div class="explorer-actions"><button type="button" data-ex-show>Show selected lead on main ECG</button></div>'+
+    '<details class="explorer-more"><summary>More learning resources</summary><div class="explorer-more-content">'+
     '<details><summary>Heart and thoracic landmarks — Gray’s Anatomy</summary><figure class="explorer-reference"><img loading="lazy" decoding="async" src="https://upload.wikimedia.org/wikipedia/commons/7/71/Gray1216.svg" alt="Gray’s Anatomy plate 1216, anterior thorax"><figcaption>H. V. Carter; vectorized by Mysid. <a href="https://commons.wikimedia.org/wiki/File:Gray1216.svg" target="_blank" rel="noopener">Public domain source</a>.</figcaption></figure></details>'+
     '<details><summary>Wave components (PQRST)</summary><div data-ex-wave></div><p class="explorer-caption">P: atrial depolarization. QRS: ventricular depolarization. T: ventricular repolarization. Schematic reference.</p></details>'+
     '<details><summary>Placement notes and sources</summary><p>10 electrodes produce 12 electrical views. RA = right arm, LA = left arm, LL = left leg, RL = right leg (reference/ground; not a measuring lead). The augmented leads use the mean of the other two limb electrodes. Chest leads use the Wilson central terminal (mean of RA, LA, LL). The body and chest are educational schematics, not anatomically calibrated; V6 is on the lateral chest wall. Right-sided mode retains V1/V2 and mirrors V3–V6.</p>'+
     '<p><a target="_blank" rel="noopener" href="https://www.jacc.org/doi/full/10.1016/j.jacc.2007.01.024">AHA/ACC/HRS standardization statement</a> · <a target="_blank" rel="noopener" href="https://litfl.com/ECG-lead-positioning/">Chest placement reference</a></p></details>'+
+    '</div></details>'+
     '<p class="explorer-caption">Synthetic educational model; not clinically validated or for diagnosis.</p></section>';
 
   function formula(name) {
