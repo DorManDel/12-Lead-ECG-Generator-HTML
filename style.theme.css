@@ -110,18 +110,31 @@
   .glass-range .glass-thumb { transition: none; }
 }
 
-body:not(:has(.app)) .print-paper { display: none; }
 body:not(:has(.app)) .glass-range { width: 100%; }
+.print-paper { display: none; }
+
 @media print {
   @page { size: A4 landscape; margin: 10mm; }
-  body:not(:has(.app)) > :not(.print-paper) { display: none !important; }
-  body:not(:has(.app)) .print-paper {
+
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    min-height: 0 !important;
+    background: white !important;
+    color: #111 !important;
+  }
+
+  body > :not(.print-paper) { display: none !important; }
+
+  .print-paper {
     display: block !important;
     width: 267mm;
-    color: #111;
-    background: #fff;
-    margin: 0 auto;
+    margin: 16mm auto 0;
+    padding: 0;
+    break-inside: avoid;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
-  .print-paper > svg { display: block; }
-  .print-paper p { font: 9pt Arial, sans-serif; margin: 2mm 0 0; }
+
+  .print-paper > svg { display: block; width: 267mm; height: 158mm; }
 }

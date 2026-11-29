@@ -436,7 +436,7 @@ const waveFields = {
 function createCurrentSignal() {
   const defaults = getProfile(prefs.rhythm).defaults;
   return window.ECG.createSignal({
-    preset: prefs.rhythm, rate: Math.min(220, Math.max(30, prefs.heartRate || defaults.rate)),
+    preset: prefs.rhythm, rate: prefs.heartRate || defaults.rate,
     pr: prefs.pr, p: prefs.pHeightScale, q: prefs.qDepthScale, r: prefs.rHeightScale,
     s: prefs.sDepthScale, tw: prefs.tHeightScale,
     qrs: defaults.qrs * prefs.qrsWidthScale / 100,
@@ -565,11 +565,9 @@ function drawAllLeads(shouldReadUI = true) {
 
   const signal = createCurrentSignal();
   window.ECG.drawGrid(ctx, canvas, { opacity: prefs.gridOpacity / 100 });
-  drawCalibrationPulse(1450, 114);
-
-  const marginX = 55;
+  const marginX = 105;
   const marginY = 132;
-  const leadWidth = 370;
+  const leadWidth = 365;
   const leadHeight = 200;
   const msPerPixel = 1000 / (window.ECG.calibration.speed * 10);
 
@@ -579,7 +577,8 @@ function drawAllLeads(shouldReadUI = true) {
     drawLead(lead, marginX + col * leadWidth, marginY + row * leadHeight,
       leadWidth - 28, leadHeight - 34, signal, col * leadWidth * msPerPixel);
   });
-  drawLead("II", marginX, 770, 1460, 170, signal);
+  drawLead("II", marginX, 770, 1430, 170, signal);
+  drawCalibrationPulse(20, marginY + (leadHeight - 34) * .57);
 
   drawWatermark();
 }

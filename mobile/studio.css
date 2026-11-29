@@ -17,8 +17,8 @@ a{color:#88e3ed}
 .lab-toolbar .spacer{flex:1}
 .lab-layout{display:block}
 .device-stage{min-width:0;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:18px;background:#0c1928;border:1px solid var(--line);border-radius:22px}
-.device{width:390px;height:clamp(625px, calc(100dvh - 188px), 744px);flex:none;border:9px solid #2b4157;border-radius:31px;background:#101b29;position:relative;overflow:hidden;box-shadow:0 25px 65px #0008;transition:width .25s,height .25s;direction:ltr}
-.device.landscape{width:825px;height:410px;border-radius:25px}
+.device{width:390px;height:clamp(480px, calc(100dvh - 244px), 744px);flex:none;border:9px solid #2b4157;border-radius:31px;background:#101b29;position:relative;overflow:hidden;box-shadow:0 25px 65px #0008;transition:width .25s,height .25s;direction:ltr}
+.device.landscape{width:min(825px,100%);height:410px;border-radius:25px}
 .app{height:100%;width:100%;position:relative;display:flex;flex-direction:column;background:var(--bg);color:var(--text);--app-bg:#0c1826;--app-surface:#172536;--app-line:#2f4558;--app-muted:#a9bece;--app-txt:#f0f8ff;--app-graph:#fffafa;--app-accent:#10bac9;overflow:hidden;font-size:13px}
 .app.light{--app-bg:#ecf4fa;--app-surface:#fff;--app-line:#c7d8e2;--app-muted:#546778;--app-txt:#132839;--app-graph:#fffafa;background:var(--app-bg);color:var(--app-txt)}
 .app-bar{height:57px;flex:0 0 57px;background:var(--app-bg);border-bottom:1px solid var(--app-line);display:flex;align-items:center;gap:7px;padding:8px 10px;direction:ltr;z-index:4}
@@ -40,20 +40,20 @@ a{color:#88e3ed}
 .graph-status{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:0 0 auto;padding:9px 12px;background:var(--app-bg);font-size:11px;color:var(--app-muted)}
 .badge{border:1px solid #156d7b;color:#a9fbff;background:#123543;border-radius:99px;padding:4px 9px;font-size:10px;white-space:nowrap}
 .app.light .badge{color:#0f5762;background:#d5f5f7}
-.graph-holder{flex:1;min-height:0;position:relative;overflow:hidden;margin:0 9px 8px;background:var(--app-graph);border-radius:9px;touch-action:pan-y}
-.graph-holder svg{width:100%;height:100%;display:block;touch-action:none;user-select:none}
+.graph-holder{flex:1;min-height:0;position:relative;overflow:hidden;margin:0 9px 8px;background:var(--app-bg);border-radius:9px;touch-action:none}
+#ecgSvg{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none}
 .graph-overlay{position:absolute;top:8px;left:8px;display:flex;gap:6px;z-index:2}
-.graph-overlay button{background:#ecf8f3e5;color:#254c55;border:1px solid #7ba6b0;border-radius:7px;padding:5px 8px;font-size:10px}
-.graph-tag{position:absolute;bottom:7px;left:8px;font-size:10px;color:#758692;pointer-events:none}
+.graph-overlay button{background:#142838ed;color:#cdf3f6;border:1px solid #638e97;border-radius:7px;width:32px;height:32px;display:grid;place-items:center;padding:4px}
+.graph-tag{position:absolute;bottom:7px;left:8px;font-size:10px;color:#d6e9ef;background:#152a3be6;border-radius:6px;padding:3px 6px;pointer-events:none}
 .nav-chip-row{display:flex;gap:6px;padding:0 8px 7px;flex:none;overflow:auto;background:var(--app-bg)}
-.chip{border:1px solid var(--app-line);color:var(--app-txt);background:var(--app-surface);border-radius:8px;padding:6px 10px;min-width:38px;font-size:11px;white-space:nowrap}
+.chip{flex:none;border:1px solid var(--app-line);color:var(--app-txt);background:var(--app-surface);border-radius:8px;padding:6px 10px;min-width:38px;font-size:11px;white-space:nowrap}
 .chip.selected{border-color:var(--cyan);background:#0f7383;color:#fff}
 .quickbar{flex:0 0 auto;display:grid;grid-template-columns:minmax(0,1fr) 114px 41px;gap:7px;padding:8px;background:var(--app-bg);border-top:1px solid var(--app-line);z-index:3}
 .app.landscape .quickbar{grid-template-columns:minmax(0,1fr) 150px 41px;padding:5px 8px}
 .select-wrap,.rate-wrap{min-width:0;display:flex;align-items:center;background:var(--app-surface);border:1px solid var(--app-line);border-radius:9px;height:39px;overflow:hidden}
 .select-wrap select{background:transparent;color:var(--app-txt);border:0;outline:0;padding:5px 7px;min-width:0;width:100%;height:100%;font-size:12px}
 .select-wrap option{background:#173246;color:#fff}
-.rate-wrap input{min-width:25px;width:100%;border:0;outline:0;color:var(--app-txt);background:transparent;text-align:center;appearance:textfield;font-weight:700}
+.rate-wrap input{min-width:31px;width:100%;border:0;outline:0;color:var(--app-txt);background:transparent;text-align:center;appearance:textfield;font-weight:700}
 .rate-wrap input::-webkit-inner-spin-button{display:none}
 .rate-wrap .spin-btn{border:0;background:transparent;color:var(--app-txt);height:100%;width:27px;flex:none;font-size:17px}
 .quick-edit{border:1px solid #30c5d5;background:#0c8493;color:#faffff;display:grid;place-items:center;border-radius:10px}
@@ -128,15 +128,7 @@ a{color:#88e3ed}
 .app.landscape .quickbar{height:45px;flex:0 0 45px}
 .app.landscape.mode-presenter .graph-holder{margin:0}
 .app:not(.light) .graph-holder{box-shadow:0 0 0 1px #243644}
-.app .graph-holder svg{background:#fffafa}
 .app .page-only{display:none}
-.print-paper{display:none}
-@media print{@page{size:A4 landscape;margin:10mm}
-html,body{margin:0!important;background:white!important;color:#111!important}
-.lab{display:none!important}
-.print-paper{display:block!important;width:270mm;height:174mm;margin:0;padding:0}
-.print-paper>svg{display:block;width:250mm;height:auto;max-height:165mm}
-.print-paper p{font:9pt Arial;color:#111;margin:3mm 0}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(max-width:650px){.lab{padding:0}
 .lab-header,.lab-toolbar{display:none}
@@ -202,7 +194,7 @@ html,body{margin:0!important;background:white!important;color:#111!important}
 .info-page textarea, .muted-btn, .setting-choice { background: var(--studio-soft); }
 .row-name, .row-value, .wave-glyph, .nav-item svg { color: var(--studio-ink); }
 .sheet-tabs button.selected { background: var(--studio-accent); color: var(--studio-panel); }
-.sheet-tabs button:focus-visible, .lead-chip:focus-visible, .row-reset:focus-visible {
+.sheet-tabs button:focus-visible, .chip:focus-visible, .row-reset:focus-visible {
   outline: 2px solid var(--studio-focus);
   outline-offset: 2px;
 }
@@ -244,9 +236,55 @@ dialog.info-page p:last-child { margin-bottom: 0; }
 .brand-mark { object-fit: contain; }
 .app:not(.light) .wave-glyph { filter: invert(86%) sepia(50%) saturate(407%) hue-rotate(128deg); }
 .lab-toolbar a { color: inherit; text-decoration: none; }
-.print-paper > svg { max-height: none; }
-@media print {
-  .print-paper { width: 267mm; height: auto; }
-  .print-paper > svg { width: 267mm; height: 158mm; max-height: none; }
-  dialog.info-page, dialog.info-page::backdrop { display: none !important; }
+
+.sheet-tabs button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 49px;
+  gap: 4px;
+}
+.sheet-tabs button svg { width: 17px; height: 17px; }
+.close-icon svg { transition: transform 180ms ease, opacity 180ms ease; }
+.close-icon:hover svg { transform: rotate(90deg); }
+.close-icon:active svg { transform: rotate(135deg) scale(.78); }
+.sheet:not(.visible) .close-icon svg,
+.navigation:not(.visible) .close-icon svg { transform: rotate(90deg) scale(.72); opacity: 0; }
+.info-page.is-closing .close-icon svg { transform: rotate(90deg) scale(.72); opacity: 0; }
+
+.diagnostics {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  max-width: 67%;
+  padding: 6px 8px;
+  border-radius: 6px;
+  color: #e1f4f6;
+  background: #132a3de8;
+  font: 10px/1.4 ui-monospace, monospace;
+  pointer-events: none;
+}
+.diagnostics[hidden] { display: none; }
+.settings-fields {
+  display: grid;
+  gap: 13px;
+  margin: 12px 0;
+}
+.settings-fields label { display: grid; gap: 6px; }
+.settings-fields .setting-check {
+  display: grid;
+  grid-template-columns: max-content auto;
+  align-items: center;
+  gap: 8px;
+}
+.settings-fields .setting-check input { width: auto; }
+.group .noise-choice { margin: 0 0 10px; }
+.control-note { color: var(--studio-muted); font-size: 11px; }
+.app.landscape .sheet { width: min(330px, 48%); }
+@media (max-width: 650px), (orientation: landscape) and (max-width: 1100px) and (max-height: 600px) and (pointer: coarse) {
+  .lab { padding: 0; }
+  .lab-header, .lab-toolbar { display: none; }
+  .device-stage { display: block; padding: 0; border: 0; border-radius: 0; overflow: hidden; }
+  .device, .device.landscape { width: 100vw; height: 100dvh; border: 0; border-radius: 0; box-shadow: none; }
 }

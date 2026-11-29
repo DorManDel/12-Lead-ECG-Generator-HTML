@@ -6,7 +6,7 @@ const test = require("node:test");
 
 const context = vm.createContext({ window: {} });
 for (const file of ["data/rhythm-profiles.js", "js/ecg-leads.js", "js/ecg-rhythms.js",
-  "js/ecg-wave.js", "js/ecg-renderer.js", "js/ecg-print.js"]) {
+  "js/ecg-wave.js", "js/ecg-renderer.js", "js/ecg-viewport.js", "js/ecg-print.js"]) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, "..", file), "utf8"), context, { filename: file });
 }
 const ECG = context.window.ECG;
@@ -14,10 +14,10 @@ const create = (preset, state = {}) => ECG.createSignal({ preset, ...state });
 const nearly = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} != ${expected}`);
 
 test("sinus RR and PR are absolute time measurements", () => {
-  for (const rate of [30, 75, 120, 220]) {
+  for (const rate of [1, 10, 30, 75, 120, 220, 300]) {
     const { timeline } = create("normal", { rate, pr: 165 });
-    nearly(timeline.ventricular[2].time - timeline.ventricular[1].time, 60000 / rate);
-    nearly(timeline.ventricular[2].time - timeline.atrial[2].time, 165);
+    nearly(timeline.ventricular[1].time - timeline.ventricular[0].time, 60000 / rate);
+    nearly(timeline.ventricular[1].time - timeline.atrial[1].time, 165);
   }
   const { timeline } = create("av1");
   nearly(timeline.ventricular[0].time - timeline.atrial[0].time, 240);
@@ -25,7 +25,7 @@ test("sinus RR and PR are absolute time measurements", () => {
 
 test("P, Q, PR, heart rate and both width controls independently change the trace", () => {
   const baseline = create("normal");
-  for (const [key, value] of Object.entries({ p: 0, q: 0, pr: 220, rate: 100, qrs: 140, twidth: 65 })) {
+  for (const [key, value] of Object.entries({ p: 0, q: 0, pr: 220, rate: 100, qrs: 140, twidth: 65, pwidth: 175, qwidth: 350, rwidth: 200, swidth: 270 })) {
     const changed = create("normal", { [key]: value });
     const differ = Array.from({ length: 1200 }, (_, time) => changed.sample("II", time) - baseline.sample("II", time));
     assert.ok(differ.some(delta => Math.abs(delta) > .02), key);
@@ -55,7 +55,11 @@ test("AV block variants and ventricular arrest have distinct event rules", () =>
   nearly(dropped.ventricular[2].time - dropped.atrial[3].time, 160);
   const dissociated = create("av3").timeline;
   nearly(dissociated.ventricular[1].time - dissociated.ventricular[0].time, 1500);
-  nearly(dissociated.atrial[1].time - dissociated.atrial[0].time, 760);
+  nearly(dissociated.atrial[1].time - dissociated.atrial[0].time, 750);
+  const customized = create("av3", { rate: 16, atrialRate: 95 }).timeline;
+  nearly(customized.ventricular[1].time - customized.ventricular[0].time, 3750);
+  nearly(customized.atrial[1].time - customized.atrial[0].time, 60000 / 95);
+  assert.ok(customized.ventricular.some(beat => beat.time > 0 && beat.time < 1000));
   assert.equal(create("vf").timeline.ventricular.length, 0);
   assert.equal(create("asystole").sample("II", 780), 0);
 });
@@ -80,7 +84,42 @@ test("all 30 presets produce finite samples and honor the limb-lead equations", 
 test("calibration is 5 mm wide and 10 mm high on the 1:1 print SVG", () => {
   const strip = ECG.printSheet(create("normal"));
   assert.match(strip, /width="267mm" height="158mm" viewBox="0 0 267 158"/);
-  assert.match(strip, /data-calibration d="M206 15h2v-10h5v10h2"/);
+  assert.match(strip, /data-calibration d="M4 36.10h2v-10h5v10h2"/);
+  assert.match(strip, /data-signature>Made by Dor Mandel<\/text>/);
+  assert.doesNotMatch(strip, /<p>|Print at actual size/);
   assert.equal([...strip.matchAll(/data-trace=/g)].length, 13);
   assert.doesNotMatch(strip, /NaN|Infinity/);
+});
+
+test("zoom and pan bound the viewport to the paper, with space around a zoomed-out sheet", () => {
+  const fit = ECG.viewportBox(390, 650, 1, 0, 1);
+  assert.equal(fit.x, 0);
+  assert.equal(fit.y, 0);
+  const zoomed = ECG.viewportBox(825, 300, 2, 1.8, -1);
+  assert.equal(zoomed.x, 412.5);
+  assert.equal(zoomed.y, 0);
+  assert.equal(zoomed.width, 412.5);
+  const overview = ECG.viewportBox(390, 650, .75, 0, 1);
+  assert.equal(overview.centerX, .5);
+  assert.equal(overview.centerY, .5);
+  nearly(overview.x, -65);
+});
+
+test("the same screen grid unit is used at both viewport sizes", () => {
+  const signal = create("normal");
+  const portrait = ECG.svgContents(signal, { width: 370, height: 570, unit: 4 });
+  const landscape = ECG.svgContents(signal, { width: 790, height: 290, unit: 4, layout: "overview" });
+  for (const svg of [portrait, landscape]) assert.match(svg, /<pattern id="screen-small" width="4" height="4"/);
+  assert.equal([...landscape.matchAll(/data-trace=/g)].length, 12);
+});
+
+test("each artifact responds to strength and clean stays clean", () => {
+  const clean = create("normal", { noiseAmount: 80 });
+  for (const effect of ["baseline", "mains", "mains60", "muscle", "motion"]) {
+    const muted = create("normal", { noiseType: effect, noiseAmount: 0 });
+    const loud = create("normal", { noiseType: effect, noiseAmount: 100 });
+    const times = [50, 84, 168, 361, 820, 1500];
+    assert.ok(times.every(time => muted.sample("II", time) === clean.sample("II", time)), effect);
+    assert.ok(times.some(time => Math.abs(loud.sample("II", time) - muted.sample("II", time)) > .05), effect);
+  }
 });

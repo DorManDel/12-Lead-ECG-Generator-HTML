@@ -10,34 +10,46 @@ const info = $("info");
 const options = ECG.rhythmProfiles;
 const noiseTypes = {
   clean: "Clean", baseline: "Baseline wander", muscle: "Muscle tremor",
-  mains: "50 Hz interference", motion: "Motion artifact"
+  mains: "50 Hz interference", mains60: "60 Hz interference", motion: "Motion artifact"
 };
+const defaultArtifactLevel = 35;
+const rateRange = ECG.rateRange;
 const controls = {
-  rate: { label: "Heart rate", min: 30, max: 220, step: 1, unit: "BPM", help: "For steady sinus, RR = 60,000 / BPM in milliseconds. For patterned rhythms, this value sets the underlying timing clock." },
-  pr: { label: "PR interval", min: 80, max: 310, step: 1, unit: "ms", help: "Time from the beginning of the P wave to the start of a conducted QRS." },
-  p: { label: "P height", min: 0, max: 250, step: 5, unit: "%", icon: "p-wave", help: "Scales the amplitude of the atrial depolarization wave." },
-  q: { label: "Q depth", min: 0, max: 250, step: 5, unit: "%", icon: "q-depth", help: "Scales the initial negative deflection before the R wave." },
-  r: { label: "R height", min: 0, max: 300, step: 5, unit: "%", icon: "r-height", help: "Scales the positive deflection of the QRS complex." },
-  s: { label: "S depth", min: 0, max: 250, step: 5, unit: "%", icon: "s-depth", help: "Scales the negative deflection after the R wave." },
-  tw: { label: "T height", min: -100, max: 300, step: 5, unit: "%", icon: "t-wave", help: "Scales ventricular repolarization. A negative value reverses the T wave." },
-  qrs: { label: "QRS width", min: 50, max: 250, step: 5, unit: "ms", icon: "qrs-width", help: "Duration of the modeled ventricular depolarization. Escape and premature beats apply their own widening." },
-  twidth: { label: "T width", min: 50, max: 300, step: 5, unit: "ms", icon: "t-width", help: "Sets the T-wave duration at 75 BPM. The synthetic timing model adjusts the actual duration with heart rate." },
-  noiseAmount: { label: "Noise level", min: 0, max: 100, step: 5, unit: "%", help: "Strength of the selected interference. Zero gives an artifact-free signal." }
+  rate: { label: "Heart rate", ...rateRange, step: 1, unit: "BPM", help: "Sets the underlying ventricular timing. For a regular rhythm, RR = 60,000 / BPM in milliseconds." },
+  atrialRate: { label: "Atrial rate", ...rateRange, step: 1, unit: "BPM", help: "Sets the separate P-wave clock in complete AV block." },
+  pr: { label: "PR interval", min: 60, max: 500, step: 1, unit: "ms", help: "Time from the beginning of the P wave to the start of a conducted QRS." },
+  p: { label: "P height", min: 0, max: 400, step: 5, unit: "%", icon: "p-wave", help: "Scales the amplitude of the atrial depolarization wave." },
+  q: { label: "Q depth", min: 0, max: 400, step: 5, unit: "%", icon: "q-depth", help: "Scales the initial negative deflection before the R wave." },
+  r: { label: "R height", min: 0, max: 400, step: 5, unit: "%", icon: "r-height", help: "Scales the positive deflection of the QRS complex." },
+  s: { label: "S depth", min: 0, max: 400, step: 5, unit: "%", icon: "s-depth", help: "Scales the negative deflection after the R wave." },
+  tw: { label: "T height", min: -400, max: 400, step: 5, unit: "%", icon: "t-wave", help: "Scales ventricular repolarization. A negative value reverses the T wave." },
+  pwidth: { label: "P width", min: 20, max: 250, step: 5, unit: "ms", icon: "p-wave", help: "Sets the modeled sinus P-wave duration. Premature and retrograde P waves use shorter variants." },
+  qwidth: { label: "Q width", min: 25, max: 400, step: 5, unit: "%", icon: "q-depth", help: "Stretches or shortens Q around its center within the QRS window." },
+  rwidth: { label: "R width", min: 25, max: 400, step: 5, unit: "%", icon: "r-height", help: "Stretches or shortens R around its center within the QRS window." },
+  swidth: { label: "S width", min: 25, max: 400, step: 5, unit: "%", icon: "s-depth", help: "Stretches or shortens S around its center within the QRS window." },
+  qrs: { label: "QRS width", min: 30, max: 400, step: 5, unit: "ms", icon: "qrs-width", help: "Sets the overall QRS duration. Escape and premature beats also apply their widening factor." },
+  twidth: { label: "T width", min: 20, max: 400, step: 5, unit: "ms", icon: "t-width", help: "Sets the T-wave duration. Heart rate can still affect the position of the wave." },
+  noiseAmount: { label: "Noise level", min: 0, max: 100, step: 5, unit: "%", help: "Strength of the selected artifact. Zero gives an artifact-free signal." }
 };
 const groups = {
-  height: ["Wave heights", ["p", "q", "r", "s", "tw"]],
-  timing: ["Timing", ["rate", "pr"]],
-  width: ["Wave widths", ["qrs", "twidth"]],
-  noise: ["Noise & artifacts", ["noiseAmount"]]
+  height: ["Wave heights", "Height", "height", ["p", "q", "r", "s", "tw"]],
+  timing: ["Timing", "Timing", "clock", ["rate", "atrialRate", "pr"]],
+  width: ["Wave widths", "Width", "width", ["pwidth", "qwidth", "rwidth", "swidth", "qrs", "twidth"]],
+  noise: ["Noise & artifacts", "Artifacts", "noise", ["noiseAmount"]]
 };
-const orientationQuery = matchMedia("(orientation: landscape) and (max-height: 600px)");
+const orientationQuery = matchMedia("(orientation: landscape) and (max-height: 600px), (orientation: landscape) and (pointer: coarse)");
 const format = (key, value) => value + (controls[key].unit === "%" ? "%" : " " + controls[key].unit);
 const icon = name => `<svg width="16" height="16" aria-hidden="true"><use href="#i-${name}"/></svg>`;
-const prefs = { theme: "dark", clock: false };
+const gridSizes = [3, 4, 5, 6];
+const screenGains = ["auto", "2.5", "5", "10"];
+const prefs = { theme: "dark", clock: false, gridSize: 4, screenGain: "auto", diagnostics: false };
 try {
   const previous = JSON.parse(localStorage.getItem("ecg-v2-ux-prefs") || "{}");
   prefs.theme = previous.theme === "light" ? "light" : "dark";
   prefs.clock = previous.clock === true;
+  if (gridSizes.includes(previous.gridSize)) prefs.gridSize = previous.gridSize;
+  if (screenGains.includes(previous.screenGain)) prefs.screenGain = previous.screenGain;
+  prefs.diagnostics = previous.diagnostics === true;
 } catch {}
 let state = { preset: "normal", ...options.normal.defaults, seed: 151, noiseType: "clean" };
 let orientation = "portrait";
@@ -46,7 +58,11 @@ let activePanel = "";
 let selectedLead = "II";
 let presenter = false;
 let zoom = 1;
-let pan = 0;
+let centerX = .5;
+let centerY = .5;
+let paperWidth = 0;
+let paperHeight = 0;
+let layout = { columns: 2, gain: 10 };
 let liveRange = null;
 let finishDrag;
 let signal;
@@ -68,6 +84,9 @@ function setTheme(theme) {
 
 function setOrientation(value) {
   finishDrag?.();
+  if (orientation !== value) fit();
+  pointers.clear();
+  closeWheel();
   orientation = value;
   $("device").classList.toggle("landscape", value === "landscape");
   app.classList.toggle("landscape", value === "landscape");
@@ -103,6 +122,7 @@ function togglePanel(panel) {
 
 function setPresenter(on) {
   if (on) setPanel("");
+  if (presenter !== on) fit();
   presenter = on;
   app.classList.toggle("mode-presenter", on);
   scheduleRender();
@@ -110,6 +130,7 @@ function setPresenter(on) {
 
 function openInfo(title, content) {
   finishDrag?.();
+  closeWheel();
   $("infoTitle").textContent = title;
   $("infoBody").innerHTML = content;
   if (!info.open) info.showModal();
@@ -128,16 +149,27 @@ function showToast(message) {
 
 function isAvailable(key) {
   const { pattern, rate } = options[state.preset];
-  if (key === "noiseAmount") return true;
+  if (key === "noiseAmount") return state.noiseType !== "clean";
+  if (key === "atrialRate") return pattern === "dissociated";
   if (key === "rate") return rate !== null;
   if (["flat", "vf"].includes(pattern)) return false;
-  if (key === "p") return !["irregular", "flutter", "ventricular"].includes(pattern);
+  if (key === "p" || key === "pwidth") return !["irregular", "flutter", "ventricular"].includes(pattern);
   if (key === "pr") return !["irregular", "flutter", "ventricular", "junctional", "dissociated"].includes(pattern);
   return true;
 }
 
+function controlLabel(key) {
+  return key === "rate" && options[state.preset].pattern === "dissociated" ? "Ventricular rate" : controls[key].label;
+}
+
+function controlDefault(key) {
+  if (key === "noiseAmount" && state.noiseType !== "clean") return defaultArtifactLevel;
+  return options[state.preset].defaults[key];
+}
+
 function controlRow(key) {
-  const { label, min, max, step, icon: waveIcon } = controls[key];
+  const { min, max, step, icon: waveIcon } = controls[key];
+  const label = controlLabel(key);
   const disabled = isAvailable(key) ? "" : " disabled";
   const symbol = waveIcon ? `<img class="wave-glyph" src="../assets/icons/wave/${waveIcon}.svg" alt="">` : "";
   return `<div class="control-row${disabled ? " unavailable" : ""}" data-row="${key}">
@@ -152,19 +184,19 @@ function controlRow(key) {
 
 function drawControls() {
   finishDrag?.();
-  $("tabs").innerHTML = Object.entries(groups).map(([key, [label]]) =>
+  $("tabs").innerHTML = Object.entries(groups).map(([key, [label, short, symbol]]) =>
     `<button type="button" data-group="${key}" class="${key === activeGroup ? "selected" : ""}"
-      aria-pressed="${key === activeGroup}">${label}</button>`).join("");
-  const [label, keys] = groups[activeGroup];
+      aria-label="${label}" aria-pressed="${key === activeGroup}">${icon(symbol)}<span>${short}</span></button>`).join("");
+  const [label, , , keys] = groups[activeGroup];
   const noise = activeGroup === "noise" ? `<label class="noise-choice">Artifact type
-    <select id="noiseType" class="setting-choice">${Object.entries(noiseTypes).map(([key, name]) => `<option value="${key}">${name}</option>`).join("")}</select></label>` : "";
+    <select id="noiseType" class="setting-choice">${Object.entries(noiseTypes).map(([key, name]) => `<option value="${key}">${name}</option>`).join("")}</select></label>
+    ${state.noiseType === "clean" ? '<p class="control-note">Choose an artifact to adjust its level.</p>' : ""}` : "";
   $("groups").innerHTML = `<article class="group"><h4>${label}<button type="button" data-reset-group>Reset group</button></h4>
-    ${keys.map(controlRow).join("")}${noise}</article>`;
-  const defaults = options[state.preset].defaults;
+    ${noise}${keys.filter(key => key !== "atrialRate" || isAvailable(key)).map(controlRow).join("")}</article>`;
   for (const range of $("groups").querySelectorAll("[data-range]")) {
     const row = range.closest(".control-row");
     const end = ECG.glassRange.attach(range, {
-      defaultValue: defaults[range.dataset.range],
+      defaultValue: controlDefault(range.dataset.range),
       onStart(input) {
         finishDrag?.();
         liveRange = input;
@@ -186,6 +218,10 @@ function drawControls() {
     $("noiseType").value = state.noiseType;
     $("noiseType").onchange = event => {
       state.noiseType = event.target.value;
+      if (state.noiseType === "clean") state.noiseAmount = 0;
+      else if (state.noiseAmount === 0) state.noiseAmount = defaultArtifactLevel;
+      drawControls();
+      $("noiseType").focus({ preventScroll: true });
       updateSignal();
     };
   }
@@ -209,7 +245,8 @@ function setValue(key, value) {
 
 function choosePreset(preset) {
   if (!Object.hasOwn(options, preset)) return;
-  state = { preset, ...options[preset].defaults, noiseType: state.noiseType, seed: state.seed };
+  state = { preset, ...options[preset].defaults, noiseType: state.noiseType,
+    noiseAmount: state.noiseAmount, seed: state.seed };
   $("presetSelect").value = preset;
   drawControls();
   syncRate();
@@ -218,12 +255,15 @@ function choosePreset(preset) {
 
 function syncRate() {
   const enabled = isAvailable("rate");
-  $("rateInput").value = enabled ? state.rate : "";
+  const input = $("rateInput");
+  const next = enabled ? String(state.rate) : "";
+  if (input.value !== next) input.value = next;
+  input.setAttribute("aria-label", controlLabel("rate") + " in BPM");
   $("rateInput").placeholder = "—";
   for (const id of ["rateInput", "rateUp", "rateDown", "wheelBtn"]) $(id).disabled = !enabled;
   $("wheelValue").textContent = state.rate;
-  $("wheelPrevV").textContent = Math.min(220, state.rate + 1);
-  $("wheelNextV").textContent = Math.max(30, state.rate - 1);
+  $("wheelPrevV").textContent = Math.min(rateRange.max, state.rate + 1);
+  $("wheelNextV").textContent = Math.max(rateRange.min, state.rate - 1);
   if (!enabled) closeWheel();
 }
 
@@ -242,35 +282,57 @@ function scheduleRender() {
 
 function renderScreen() {
   frame = null;
-  const w = Math.round(graph.clientWidth);
-  const h = Math.round(graph.clientHeight);
+  const w = graph.clientWidth;
+  const h = graph.clientHeight;
   if (!w || !h) return;
+
+  paperWidth = w;
+  paperHeight = h;
   const overview = orientation === "landscape" || selectedLead === "All" || presenter;
+  const columns = w < 580 ? 2 : 4;
+  const unit = prefs.gridSize;
+  const laneHeight = overview ? h / (12 / columns) : h * .33;
+  const gain = prefs.screenGain === "auto"
+    ? Math.min(10, Math.max(2, Math.floor((laneHeight * .44 / (unit * 1.45)) * 2) / 2))
+    : Number(prefs.screenGain);
   const rate = isAvailable("rate") ? " · " + state.rate + " BPM" : "";
   $("statusBadge").textContent = (overview ? "12 leads" : "Lead " + selectedLead) + rate;
+  $("speedGain").textContent = `25 mm/s · ${gain} mm/mV`;
   $("clock").classList.toggle("on", prefs.clock && orientation === "landscape");
-  const unit = overview ? Math.max(w / 330, Math.min(w / 240, h / 79)) : Math.max(w / 150, h / 130, 2.8);
-  svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  layout = { columns: overview ? columns : 1, gain };
   svg.innerHTML = ECG.svgContents(getSignal(), {
-    width: w, height: h, unit, lead: selectedLead, layout: overview ? "overview" : "focus"
+    width: w, height: h, unit, lead: selectedLead, layout: overview ? "overview" : "focus",
+    columns, screenGain: gain
   });
-  updateTransform();
+  applyViewport();
 }
 
-function updateTransform() {
-  svg.style.transform = `translateX(${pan}px) scale(${zoom})`;
-  svg.style.transformOrigin = "center";
+function applyViewport() {
+  if (!paperWidth || !paperHeight) return;
+  const box = ECG.viewportBox(paperWidth, paperHeight, zoom, centerX, centerY);
+  centerX = box.centerX;
+  centerY = box.centerY;
+  svg.setAttribute("viewBox", [box.x, box.y, box.width, box.height].join(" "));
+  const output = $("diagnostics");
+  output.hidden = !prefs.diagnostics;
+  if (prefs.diagnostics) {
+    output.textContent = `${orientation} · ${paperWidth}×${paperHeight} px · ${layout.columns} col · grid ${prefs.gridSize} px · zoom ${Math.round(zoom * 100)}%`;
+  }
 }
 
-function changeZoom(factor) {
-  zoom = Math.max(.75, Math.min(3, zoom * factor));
-  updateTransform();
+function changeZoom(factor, anchorX = .5, anchorY = .5) {
+  const next = Math.max(.75, Math.min(3, zoom * factor));
+  const shift = 1 / zoom - 1 / next;
+  centerX += (anchorX - .5) * shift;
+  centerY += (anchorY - .5) * shift;
+  zoom = next;
+  applyViewport();
 }
 
 function fit() {
   zoom = 1;
-  pan = 0;
-  updateTransform();
+  centerX = centerY = .5;
+  applyViewport();
 }
 
 function showPrint() {
@@ -293,11 +355,35 @@ function openPage(page) {
   if (page === "manual") openInfo("Manual / Guide", `<p>Choose a rhythm preset. Open Waveform Controls to adjust wave heights, timing, widths or artifacts.</p>
     <p>Drag a slider for a live preview. The amber mark shows the preset's default. Use Reset to restore that value.</p>
     <p>Tap a lead for a larger tracing. Pinch to zoom, or open Presenter for a full 12-lead view.</p>`);
-  if (page === "settings") openInfo("Page settings", `<p>Display zoom is independent of the printed grid and calibration.</p>
-    <div class="row-actions"><button class="muted-btn" id="zoomOut2">Zoom out</button><button class="muted-btn" id="zoomIn2">Zoom in</button>
-    <button class="muted-btn" id="zoomFit2">Fit to screen</button></div><p><a href="../?view=desktop">Open desktop layout</a></p>`);
+  if (page === "settings") openSettings();
   if (page === "about") openInfo("About & Contact", `<p>ECG Studio is an educational 12-lead ECG simulator by Dor Mandel.</p>
     <p><a href="https://github.com/DorManDel/12-Lead-ECG-Generator-HTML/issues">Send feedback on GitHub</a></p>`);
+}
+
+function openSettings() {
+  openInfo("Settings", `<div class="settings-fields">
+    <label>Screen grid size <select id="gridSize">${gridSizes.map(size => `<option value="${size}">${size} px per small square</option>`).join("")}</select></label>
+    <label>Screen gain <select id="screenGain">${screenGains.map(value => `<option value="${value}">${value === "auto" ? "Auto fit" : value + " mm/mV"}</option>`).join("")}</select></label>
+    <label class="setting-check"><input id="showDiagnostics" type="checkbox"> Debug view</label>
+  </div><p><a href="../?view=desktop">Open desktop layout</a></p>`);
+  $("gridSize").value = prefs.gridSize;
+  $("screenGain").value = prefs.screenGain;
+  $("showDiagnostics").checked = prefs.diagnostics;
+  $("gridSize").onchange = event => {
+    prefs.gridSize = Number(event.target.value);
+    savePrefs();
+    scheduleRender();
+  };
+  $("screenGain").onchange = event => {
+    prefs.screenGain = event.target.value;
+    savePrefs();
+    scheduleRender();
+  };
+  $("showDiagnostics").onchange = event => {
+    prefs.diagnostics = event.target.checked;
+    savePrefs();
+    applyViewport();
+  };
 }
 
 function encodePreset() {
@@ -378,16 +464,18 @@ $("groups").onclick = event => {
   const button = event.target.closest("button");
   if (!button) return;
   const { tip, reset, step, delta } = button.dataset;
-  const defaults = options[state.preset].defaults;
-  if (tip) openInfo(controls[tip].label, `<p>${controls[tip].help}</p><div class="info-box">Preset default · ${format(tip, defaults[tip])}</div>`);
-  if (reset) setValue(reset, defaults[reset]);
+  if (tip) openInfo(controlLabel(tip), `<p>${controls[tip].help}</p><div class="info-box">Default · ${format(tip, controlDefault(tip))}</div>`);
+  if (reset) setValue(reset, controlDefault(reset));
   if (step) setValue(step, state[step] + controls[step].step * Number(delta));
   if (button.hasAttribute("data-reset-group")) {
-    for (const key of groups[activeGroup][1]) setValue(key, defaults[key]);
     if (activeGroup === "noise") {
       state.noiseType = "clean";
-      $("noiseType").value = "clean";
+      state.noiseAmount = 0;
+      drawControls();
+      $("groups").querySelector("[data-reset-group]").focus({ preventScroll: true });
       updateSignal();
+    } else {
+      for (const key of groups[activeGroup][3]) setValue(key, controlDefault(key));
     }
   }
 };
@@ -399,15 +487,19 @@ $("labOpenMenu").onclick = () => togglePanel("nav");
 $("labPresenter").onclick = () => setPresenter(!presenter);
 $("menuBtn").onclick = () => togglePanel("nav");
 $("waveBtn").onclick = () => togglePanel("controls");
-$("infoClose").onclick = () => info.close();
+$("infoClose").onclick = () => {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return info.close();
+  info.classList.add("is-closing");
+  setTimeout(() => {
+    info.classList.remove("is-closing");
+    if (info.open) info.close();
+  }, 130);
+};
 info.addEventListener("click", event => {
   if (event.target === info) {
     const { left, right, top, bottom } = info.getBoundingClientRect();
     if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) info.close();
   }
-  if (event.target.id === "zoomOut2") changeZoom(.8);
-  if (event.target.id === "zoomIn2") changeZoom(1.25);
-  if (event.target.id === "zoomFit2") fit();
 });
 $("backdrop").onclick = () => setPanel("");
 $("navClose").onclick = () => { setPanel(""); $("menuBtn").focus(); };
@@ -419,9 +511,12 @@ $("presetHelp").onclick = setPresetInfo;
 $("presetSelect").onchange = event => choosePreset(event.target.value);
 $("rateInput").oninput = event => {
   const value = event.target.valueAsNumber;
-  if (value >= 30 && value <= 220) setValue("rate", value);
+  if (value >= rateRange.min && value <= rateRange.max) setValue("rate", value);
 };
-$("rateInput").onchange = () => syncRate();
+$("rateInput").onchange = event => {
+  if (Number.isFinite(event.target.valueAsNumber)) setValue("rate", event.target.valueAsNumber);
+  syncRate();
+};
 $("rateDown").onclick = () => setValue("rate", state.rate - 1);
 $("rateUp").onclick = () => setValue("rate", state.rate + 1);
 $("wheelBtn").onclick = () => {
@@ -430,6 +525,9 @@ $("wheelBtn").onclick = () => {
     $("wheelBtn").setAttribute("aria-expanded", "true");
   } else closeWheel();
 };
+document.addEventListener("pointerdown", event => {
+  if ($("wheel").classList.contains("visible") && !event.target.closest("#wheel, #wheelBtn")) closeWheel();
+});
 $("wheelPrev").onclick = () => setValue("rate", state.rate + 1);
 $("wheelNext").onclick = () => setValue("rate", state.rate - 1);
 $("wheel").addEventListener("touchstart", event => { wheelY = event.touches[0].clientY; }, { passive: true });
@@ -450,6 +548,7 @@ $("zoomReset").onclick = fit;
 $("leadChips").onclick = event => {
   const chip = event.target.closest("[data-lead]");
   if (!chip) return;
+  if (selectedLead !== chip.dataset.lead) fit();
   selectedLead = chip.dataset.lead;
   $("leadChips").querySelectorAll("button").forEach(button => {
     button.classList.toggle("selected", button === chip);
@@ -485,12 +584,19 @@ graph.addEventListener("pointermove", event => {
   if (!previous) return;
   pointers.set(event.pointerId, event);
   if (pointers.size === 1) {
-    pan = Math.max(-300, Math.min(300, pan + event.clientX - previous.clientX));
-    updateTransform();
+    if (zoom <= 1 || !paperWidth || !paperHeight) return;
+    centerX -= (event.clientX - previous.clientX) / (paperWidth * zoom);
+    centerY -= (event.clientY - previous.clientY) / (paperHeight * zoom);
+    applyViewport();
   } else if (pointers.size === 2) {
     const [a, b] = pointers.values();
     const current = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
-    if (distance && current) changeZoom(current / distance);
+    if (distance && current) {
+      const rect = graph.getBoundingClientRect();
+      const x = ((a.clientX + b.clientX) / 2 - rect.left) / rect.width;
+      const y = ((a.clientY + b.clientY) / 2 - rect.top) / rect.height;
+      changeZoom(current / distance, x, y);
+    }
     distance = current;
   }
 });
@@ -500,7 +606,8 @@ for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
 graph.addEventListener("wheel", event => {
   if (!event.ctrlKey && !presenter) return;
   event.preventDefault();
-  changeZoom(event.deltaY < 0 ? 1.1 : 1 / 1.1);
+  const rect = graph.getBoundingClientRect();
+  changeZoom(event.deltaY < 0 ? 1.1 : 1 / 1.1, (event.clientX - rect.left) / rect.width, (event.clientY - rect.top) / rect.height);
 }, { passive: false });
 
 const leadOrder = ["II", "I", "All", "III", "aVR", "aVL", "aVF", "V1", "V2", "V3", "V4", "V5", "V6"];

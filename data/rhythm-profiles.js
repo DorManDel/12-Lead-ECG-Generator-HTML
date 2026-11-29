@@ -1,5 +1,6 @@
 /* Synthetic teaching examples. Rates and shape modifiers are editable model inputs. */
 window.ECG = window.ECG || {};
+window.ECG.rateRange = Object.freeze({ min: 1, max: 300 });
 
 {
   const groups = {
@@ -20,7 +21,7 @@ window.ECG = window.ECG || {};
       av1: ["First-degree AV block", 70, "sinus", "Every P wave conducts with an extended PR interval.", { pr: 240 }],
       mobitz1: ["Second-degree AV block (Mobitz I)", 75, "wenckebach", "The PR interval lengthens across conducted beats before a dropped QRS."],
       mobitz2: ["Second-degree AV block (Mobitz II)", 75, "mobitz", "Conducted beats have a fixed PR interval and a periodic P wave has no QRS."],
-      av3: ["Third-degree AV block", 40, "dissociated", "Atrial and escape ventricular events are generated on separate clocks."]
+      av3: ["Complete AV block (third-degree)", 40, "dissociated", "P waves and ventricular escape complexes follow independent clocks. Timing lets you adjust each rate separately."]
     },
     "Intraventricular conduction": {
       rbbb: ["Right bundle branch block", 75, "sinus", "Widened QRS with a late right-precordial R′ and broad lateral S.", { qrs: 140 }],
@@ -49,8 +50,8 @@ window.ECG = window.ECG || {};
 
   window.ECG.rhythmProfiles = Object.fromEntries(Object.entries(groups).flatMap(([group, profiles]) =>
     Object.entries(profiles).map(([id, [label, rate, pattern, description, overrides]]) => {
-      const defaults = { rate: rate ?? 75, pr: 160, p: 100, q: 100, r: 100, s: 100,
-        tw: 100, qrs: 90, twidth: 120, noiseAmount: 0, ...overrides };
+      const defaults = { rate: rate ?? 75, atrialRate: 80, pr: 160, p: 100, q: 100, r: 100, s: 100,
+        tw: 100, pwidth: 95, qwidth: 100, rwidth: 100, swidth: 100, qrs: 90, twidth: 120, noiseAmount: 0, ...overrides };
       return [id, { label, group, rate, pattern, description, defaults }];
     })
   ));

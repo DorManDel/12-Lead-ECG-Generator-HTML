@@ -19,15 +19,19 @@
     const ventricular = [];
     const from = Math.min(-2000, startMs - 500);
     const until = endMs + 600;
-    const anchor = from + 310;
+    // A slow-rate example still has a visible beat at the start of a fresh strip.
+    const anchor = rr > 2400 ? 480 + Math.floor((from - 480) / rr) * rr : from + 310;
     const addAtrial = (time, kind = "sinus") => atrial.push({ time, kind });
     const addVentricular = (time, kind = "sinus", index = 0) => ventricular.push({ time, kind, index });
 
     if (["flat", "vf"].includes(pattern)) return { atrial, ventricular, rr, anchor };
 
     if (pattern === "dissociated") {
-      for (let t = from + 140; t <= until; t += 760) addAtrial(t);
-      for (let t = from + 270; t <= until; t += rr) addVentricular(t, "escape");
+      const pp = 60000 / config.atrialRate;
+      const firstAtrial = 170 + Math.floor((from - 170) / pp) * pp;
+      const firstVentricular = 530 + Math.floor((from - 530) / rr) * rr;
+      for (let t = firstAtrial; t <= until; t += pp) addAtrial(t);
+      for (let t = firstVentricular; t <= until; t += rr) addVentricular(t, "escape");
       return { atrial, ventricular, rr, anchor };
     }
 

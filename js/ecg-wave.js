@@ -35,13 +35,23 @@
     return mix * mix * (3 - 2 * mix);
   }
 
+  function complexPart(time, width, offset, fraction, scale) {
+    const nominal = width * fraction;
+    const duration = nominal * scale / 100;
+    const start = width * offset + (nominal - duration) / 2;
+    const window = start < 0 || start + duration > width ? segment(time, 0, width, width * .065) : 1;
+    return window * pulse(time, start, duration);
+  }
+
   function artifact(time, config, offset) {
     const t = time / 1000;
     const phase = offset + (config.seed % 401) * .053;
     const sine = frequency => Math.sin(tau * frequency * t + phase);
     const amplitude = config.noiseAmount / 100;
     if (config.noiseType === "baseline") return amplitude * .24 * sine(.27);
-    if (config.noiseType === "mains") return amplitude * .09 * sine(50);
+    if (config.noiseType === "mains" || config.noiseType === "mains60") {
+      return amplitude * .13 * sine(config.noiseType === "mains" ? 50 : 60);
+    }
     if (config.noiseType === "muscle") return amplitude * (.055 * sine(29) + .045 * sine(37) + .025 * sine(67));
     if (config.noiseType === "motion") return amplitude * (.18 * sine(.65) + .15 * pulse((time + offset * 180) % 1100, 430, 210));
     return 0;
@@ -51,10 +61,17 @@
     const preset = Object.hasOwn(ECG.rhythmProfiles, settings.preset) ? settings.preset : "normal";
     const profile = ECG.rhythmProfiles[preset];
     const config = { ...profile.defaults, noiseType: "clean", seed: 151, ...settings, preset };
+    for (const key of ["rate", "atrialRate"]) {
+      const { min, max } = ECG.rateRange;
+      const value = Number(config[key]);
+      config[key] = Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : profile.defaults[key];
+    }
     const timeline = ECG.rhythmTimeline(config, startMs, endMs);
     const { atrial, ventricular, rr } = timeline;
     const widths = ventricular.map(event => event.kind === "pvc" || event.kind === "escape"
-      ? Math.max(145, config.qrs * 1.55) : config.qrs);
+      ? config.qrs * 1.55 : config.qrs);
+
+    const widthLimit = Math.max(0, ...widths) + config.twidth + 250;
 
     function independentSample(lead, time) {
       const [p, q, r, s, t] = ECG.leadShape[lead];
@@ -78,22 +95,23 @@
         const dt = time - event.time;
         if (dt >= 420) break;
         const polarity = event.kind === "retrograde" ? -1 : 1;
-        voltage += p * polarity * .15 * config.p / 100 * pulse(dt, 0, event.kind === "pac" ? 67 : Math.min(95, config.pr - 8));
-        if (preset === "pericarditis") voltage -= p * .045 * segment(dt, 97, config.pr, 10);
+        const duration = config.pwidth * (event.kind === "pac" ? .71 : event.kind === "retrograde" ? .65 : 1);
+        voltage += p * polarity * .15 * config.p / 100 * pulse(dt, 0, duration);
+        if (preset === "pericarditis") voltage -= p * .045 * segment(dt, duration + 2, config.pr, 10);
       }
       for (let index = lastEventBefore(ventricular, time); index >= 0; index--) {
         const event = ventricular[index];
         const dt = time - event.time;
-        if (dt >= 850) break;
+        if (dt >= widthLimit) break;
         const width = widths[index];
         const ectopic = event.kind !== "sinus";
         const ventricularAxis = (lead === "I" ? -.72 : lead === "II" ? .92 : r - .49);
         const envelope = preset === "torsades" ? Math.sin(event.index * .54) : 1;
         if (ectopic) {
           voltage += ventricularAxis * envelope * (
-            -.28 * config.q / 100 * pulse(dt, 0, width * .30)
-            + 1.45 * config.r / 100 * pulse(dt, width * .12, width * .54)
-            - .75 * config.s / 100 * pulse(dt, width * .51, width * .49));
+            -.28 * config.q / 100 * complexPart(dt, width, 0, .30, config.qwidth)
+            + 1.45 * config.r / 100 * complexPart(dt, width, .12, .54, config.rwidth)
+            - .75 * config.s / 100 * complexPart(dt, width, .51, .49, config.swidth));
         } else {
           const posteriorR = preset === "stemiPosterior" && /^V[1-3]$/.test(lead) ? 1.8 : 1;
           const rightDelay = preset === "rbbb" && /^V[12]$/.test(lead);
@@ -101,18 +119,18 @@
           const earlyR = preset === "lbbb" && /^V[12]$/.test(lead) ? .45 : 1;
           const depth = preset === "lbbb" && /^V[12]$/.test(lead) ? 1.65 : 1;
           const upstroke = leftDelay ? .64 : preset === "wpw" ? .41 : .40;
-          voltage += (leftDelay ? 0 : -.19) * q * config.q / 100 * pulse(dt, 0, width * .30);
-          voltage += 1.13 * r * config.r / 100 * posteriorR * earlyR * pulse(dt, width * .17, width * upstroke);
-          voltage -= .36 * s * config.s / 100 * depth * pulse(dt, width * .49, width * .51);
-          if (rightDelay) voltage += .70 * s * config.r / 100 * pulse(dt, width * .66, width * .34);
-          if (preset === "rbbb" && /^(I|V[56])$/.test(lead)) voltage -= .18 * s * config.s / 100 * pulse(dt, width * .58, width * .42);
-          if (leftDelay) voltage += .28 * r * config.r / 100 * pulse(dt, width * .55, width * .45);
-          if (preset === "wpw") voltage += .31 * r * config.r / 100 * pulse(dt, 0, width * .42);
+          voltage += (leftDelay ? 0 : -.19) * q * config.q / 100 * complexPart(dt, width, 0, .30, config.qwidth);
+          voltage += 1.13 * r * config.r / 100 * posteriorR * earlyR * complexPart(dt, width, .17, upstroke, config.rwidth);
+          voltage -= .36 * s * config.s / 100 * depth * complexPart(dt, width, .49, .51, config.swidth);
+          if (rightDelay) voltage += .70 * s * config.r / 100 * complexPart(dt, width, .66, .34, config.rwidth);
+          if (preset === "rbbb" && /^(I|V[56])$/.test(lead)) voltage -= .18 * s * config.s / 100 * complexPart(dt, width, .58, .42, config.swidth);
+          if (leftDelay) voltage += .28 * r * config.r / 100 * complexPart(dt, width, .55, .45, config.rwidth);
+          if (preset === "wpw") voltage += .31 * r * config.r / 100 * complexPart(dt, width, 0, .42, config.rwidth);
         }
 
         // Rate adjustment is a synthetic model, with a cap on T onset at fast rates.
         const tStart = width + Math.min(115, Math.max(10, 95 * Math.cbrt(rr / 800)), rr * .28);
-        const tWidth = config.twidth * Math.cbrt(rr / 800);
+        const tWidth = config.twidth;
         const tAxis = ectopic ? -ventricularAxis * .95 * envelope
           : preset === "lbbb" && /^(I|V[56])$/.test(lead) ? -t : t;
         voltage += .34 * tAxis * config.tw / 100 * pulse(dt, tStart, tWidth);
