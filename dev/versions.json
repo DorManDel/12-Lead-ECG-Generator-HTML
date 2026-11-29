@@ -1,0 +1,13 @@
+{
+  "stable": {
+    "branch": "release/ecg-studio-v1",
+    "commit": "9c80c8467af591044623557193ff471206b988c2",
+    "path": "../"
+  },
+  "development": {
+    "branch": "feature/ecg-engine-core",
+    "commit": "c9c6d3dd080eb101b81c64f1dcde18b039bb0865",
+    "path": "engine/",
+    "lab": "engine/engine/lab/"
+  }
+}

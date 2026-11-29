@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-layout="desktop">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Basic -->
+  <title>ECG 12 Lead Generator</title>
+  <meta name="description" content="Educational ECG simulator for 12-lead print layouts." />
+
+  <!-- Open Graph / WhatsApp / Facebook / Discord -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="ECG 12 Lead Generator" />
+  <meta property="og:description" content="Educational ECG simulator for 12-lead print layouts." />
+  <meta property="og:url" content="https://dormandel.github.io/12-Lead-ECG-Generator-HTML/" />
+  <meta property="og:image" content="https://dormandel.github.io/12-Lead-ECG-Generator-HTML/assets/preview.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+
+  <!-- Twitter / X -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="ECG 12 Lead Generator" />
+  <meta name="twitter:description" content="Educational ECG simulator for 12-lead print layouts." />
+  <meta name="twitter:image" content="https://dormandel.github.io/12-Lead-ECG-Generator-HTML/assets/preview.png" />
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+
+  <!-- Clean UI font. Needs internet the first time; falls back to system fonts. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Main stylesheet -- OLD:(until fixing) -->
+  <!-- <link rel="stylesheet" href="style.css" /> -->
+  <!-- Temporary Clean CSS -->
+  <link rel="stylesheet" href="style.clean.css" />
+  <link rel="stylesheet" href="style.theme.css" />
+  <link rel="stylesheet" href="style.desktop-extras.css?v=studio-v1-desktop-2" />
+  <script src="js/ecg-layout.js?v=3"></script>
+</head>
+
+<body>
+
+  <!-- ============================================================
+       APP HEADER / NAVBAR
+       Stays visible while scrolling.
+  ============================================================ -->
+  <header class="app-header">
+    <div class="app-header-inner">
+
+      <!-- LEFT: Page settings -->
+      <div class="header-side header-right">
+        <button id="settingsBtn" type="button" class="header-btn settings-mini-btn" title="Page settings"
+          aria-label="Page settings">
+          <img class="btn-svg-icon" src="assets/icons/settings.svg" alt="⚙️" aria-hidden="true" />
+        </button>
+      </div>
+
+      <!-- CENTER: Logo + title -->
+      <div class="brand-block">
+        <div class="brand-row">
+          <img src="assets/icon-try.png" alt="ECG Generator Logo" class="brand-logo" />
+
+          <div class="brand-text">
+            <h1 class="brand-title">12 Leads ECG Generator</h1>
+            <p class="brand-subtitle">ECG simulator • for educational purposes</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Main actions -->
+      <div class="header-side header-left">
+        <button id="ecgControlsBtn" type="button" class="header-btn ecg-controls-header-btn"
+          title="ECG waveform controls">
+          <img class="btn-svg-icon" src="assets/icons/ecg-controls.svg" alt="♥" aria-hidden="true" />
+          <span class="btn-text">ECG Controls</span>
+        </button>
+
+        <!-- Manual button -->
+        <button id="manualBtn" type="button" class="header-btn manual-header-btn" title="How to use">
+          <img class="btn-svg-icon" src="assets/icons/help.svg" alt="" aria-hidden="true" />
+        </button>
+
+        <button id="desktopFullscreen" type="button" class="header-btn desktop-icon-action" title="Full screen" aria-label="Full screen" aria-pressed="false"><svg class="btn-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path data-fullscreen-path d="M8 3H3v5m13-5h5v5M3 16v5h5m13 0h5v-5"/></svg></button>
+        <button id="desktopShare" type="button" class="header-btn desktop-icon-action" title="Share preset" aria-label="Share preset"><svg class="btn-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/></svg></button>
+        <button id="printBtn" type="button" class="header-btn print-header-btn">
+          <img class="btn-svg-icon" src="assets/icons/print.svg" alt="" aria-hidden="true" />
+          <span class="btn-text">Print / PDF</span>
+
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+
+  <!-- ============================================================
+       MAIN PAGE
+  ============================================================ -->
+  <div class="page-center">
+    <main class="app-wrapper">
+
+      <!-- ECG CONTROLS ONLY -->
+      <section class="controls-card">
+        <div class="control-area">
+
+          <div class="control-grid">
+            <div class="field field-heart" data-ecg-tip="heart">
+
+              <!-- Top helper text -->
+              <div class="field-helper-row">
+                <span class="tip-label">Hover for Tips &amp; How to use</span>
+              </div>
+
+              <!-- Field title -->
+              <span class="field-title">Heart rate</span>
+
+              <!-- Input row -->
+              <div class="hr-input-row">
+                <div class="recommended-wrapper">
+                  <button id="recommendedHrBtn" data-ecg-tip="recommended" type="button" class="mini-inline-btn">
+                    Recommended
+                  </button>
+                </div>
+
+                <input id="heartRate" type="number" min="1" max="300" value="75" aria-label="Heart rate in BPM" />
+
+              </div>
+
+              <!-- Note row -->
+              <small id="heartRateHint" class="control-note hr-range-hint">
+                Recommended: 60–100
+              </small>
+
+            </div>
+
+            <label class="field field-wide field-rhythm" data-ecg-tip="rhythm">
+
+              <div class="field-helper-row">
+                <span class="tip-label hidden-helper">Hover for Tips &amp; How to use</span>
+              </div>
+
+              <span class="field-title">Rhythm</span>
+
+              <select id="rhythm"></select>
+              <small class="control-note invisible-note">.</small>
+            </label>
+
+            <label class="field field-wide field-noise" data-ecg-tip="noise">
+
+              <div class="field-helper-row">
+                <span class="tip-label hidden-helper">Hover for Tips &amp; How to use</span>
+              </div>
+
+              <span class="field-title">Noise</span>
+
+              <select id="noiseType">
+                <option value="clean">Clean</option><option value="baseline">Baseline wander</option>
+                <option value="muscle">Muscle tremor</option><option value="mains">50 Hz interference</option>
+                <option value="mains60">60 Hz interference</option><option value="motion">Motion artifact</option>
+              </select>
+              <input id="noiseLevel" type="range" min="0" max="100" step="5" value="0" aria-label="Noise strength percent" />
+              <small class="control-note invisible-note">.</small>
+            </label>
+
+            <label class="field checkbox-field field-right-ecg" data-ecg-tip="right">
+
+              <div class="field-helper-row">
+                <span class="tip-label hidden-helper">Hover for Tips &amp; How to use</span>
+              </div>
+
+              <span class="field-title">Right-sided ECG</span>
+
+              <input id="rightSidedToggle" type="checkbox" />
+
+              <small class="control-note invisible-note">.</small>
+
+            </label>
+
+            <label class="field field-wide compact-slider field-signal-height" data-ecg-tip="height">
+
+              <div class="field-helper-row">
+                <span class="tip-label hidden-helper">Hover for Tips &amp; How to use</span>
+              </div>
+
+              <span class="field-title">
+                Signal height:
+                <strong id="signalHeightValue">100%</strong>
+              </span>
+
+              <input id="signalHeightSlider" type="range" min="10" max="130" value="100" />
+
+              <small id="desktopGain" class="control-note default-note">Display gain</small>
+
+            </label>
+          </div>
+
+        </div>
+      </section>
+
+
+      <!-- ECG CANVAS -->
+      <div class="desktop-paper-tools"><label>Lead <select id="desktopLead" aria-label="Lead to display"></select></label><small>Print / PDF · 12 leads</small></div>
+      <section class="paper-shell" aria-label="ECG print preview">
+        <div class="ecg-center-wrapper">
+          <canvas id="ecgCanvas" width="1600" height="1000"></canvas>
+        </div>
+      </section>
+
+
+
+    </main>
+  </div>
+
+
+  <!-- SETTINGS POPUP -->
+  <div id="settingsOverlay" class="settings-overlay hidden">
+    <section class="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+
+      <header class="settings-header">
+        <h2 id="settingsTitle">Page Settings</h2>
+        <button id="closeSettingsBtn" class="icon-btn" type="button" aria-label="Close settings">✕</button>
+      </header>
+
+      <div class="settings-body">
+        <label class="settings-row">
+          <span>Dark mode</span>
+          <input id="darkModeToggle" type="checkbox" />
+        </label>
+
+        <label class="settings-slider">
+          <span class="settings-title-row">
+            ECG page scale:
+            <strong id="pageScaleValue">88%</strong>
+          </span>
+
+          <div class="settings-slider-row">
+            <input id="pageScaleSlider" type="range" min="10" max="300" value="88" />
+            <button id="fitPageScaleBtn" type="button" class="small-fit-btn">Fit</button>
+          </div>
+        </label>
+
+        <label class="settings-slider">
+          <span>Grid opacity: <strong id="gridOpacityValue">100%</strong></span>
+          <input id="gridOpacitySlider" type="range" min="20" max="100" value="100" />
+        </label>
+      </div>
+
+      <footer class="settings-footer">
+        <p class="settings-note">
+          Tip: Settings can be closed with ESC, X,
+          OR by clicking outside the drawer.
+        </p>
+        <button id="resetSettingsBtn" type="button" class="danger-btn">Reset to Default</button>
+        <button id="saveSettingsBtn" type="button">Save & Close</button>
+
+      </footer>
+
+    </section>
+  </div>
+
+  <!-- ECG CONTROLS DRAWER -->
+  <div id="ecgControlsOverlay" class="drawer-overlay hidden">
+    <aside class="drawer-panel ecg-controls-drawer" role="dialog" aria-modal="true" aria-labelledby="ecgControlsTitle">
+
+      <header class="drawer-header">
+        <h2 id="ecgControlsTitle">ECG Controls</h2>
+        <button id="closeEcgControlsBtn" class="icon-btn" type="button" aria-label="Close ECG controls">
+          ✕
+        </button>
+      </header>
+
+      <div class="drawer-body">
+        <div id="desktopWaveIndicator" class="desktop-wave-indicator" hidden></div>
+
+        <section class="drawer-section">
+          <h3>Timing</h3>
+          <label class="drawer-slider" data-ecg-tip="atrialRate"><span class="drawer-label"><span>Atrial rate:</span><strong id="extra-atrialRate-value">80 BPM</strong></span><input type="range" id="extra-atrialRate" data-session-field="atrialRate" min="1" max="300" step="1" value="80"></label>
+
+          <label class="drawer-slider" data-ecg-tip="pr">
+            <span class="drawer-label">
+              <img class="drawer-label-icon" src="assets/icons/wave/beat-spacing.svg" alt="" aria-hidden="true" />
+              <span>PR interval:</span>
+              <strong id="drawerPrValue">160 ms</strong>
+            </span>
+            <input id="drawerPrSlider" type="range" min="60" max="500" step="1" value="160" />
+          </label>
+        </section>
+
+        <section class="drawer-section">
+          <h3>Wave Heights</h3>
+
+          <label class="drawer-slider" data-ecg-tip="p">
+            <span class="drawer-label">
+              <img class="drawer-label-icon" src="assets/icons/wave/p-wave.svg" alt="" aria-hidden="true" />
+              <span>P height:</span>
+              <strong id="drawerPHeightValue">100%</strong>
+            </span>
+            <input id="drawerPHeightSlider" type="range" min="0" max="400" step="5" value="100" />
+          </label>
+
+          <label class="drawer-slider" data-ecg-tip="q">
+            <span class="drawer-label">
+              <img class="drawer-label-icon" src="assets/icons/wave/q-depth.svg" alt="" aria-hidden="true" />
+              <span>Q depth:</span>
+              <strong id="drawerQDepthValue">100%</strong>
+            </span>
+            <input id="drawerQDepthSlider" type="range" min="0" max="400" step="5" value="100" />
+          </label>
+
+          <label class="drawer-slider" data-ecg-tip="r">
+            <span class="drawer-label">
+              <img class="drawer-label-icon" src="assets/icons/wave/r-height.svg" alt="" aria-hidden="true" />
+              <span>R height:</span>
+              <strong id="drawerRHeightValue">100%</strong>
+            </span>
+            <input id="drawerRHeightSlider" type="range" min="0" max="400" step="5" value="100" />
+          </label>
+
+          <label class="drawer-slider" data-ecg-tip="s">
+            <span class="drawer-label">
+              <img class="drawer-label-icon" src="assets/icons/wave/s-depth.svg" alt="" aria-hidden="true" />
+              <span>S depth:</span>
+              <strong id="drawerSDepthValue">100%</strong>
+            </span>
+            <input id="drawerSDepthSlider" type="range" min="0" max="400" step="5" value="100" />
+          </label>
+
+          <label class="drawer-slider" data-ecg-tip="tw">
+            <span class="drawer-label">
+              <img class="drawer-label-icon" src="assets/icons/wave/t-wave.svg" alt="" aria-hidden="true" />
+              <span>T height:</span>
+              <strong id="drawerTHeightValue">100%</strong>
+            </span>
+            <input id="drawerTHeightSlider" type="range" min="-400" max="400" step="5" value="100" />
+          </label>
+        </section>
+
+        <section class="drawer-section">
+          <h3>Wave Widths</h3>
+<label class="drawer-slider" data-ecg-tip="pwidth"><span class="drawer-label"><span>P width:</span><strong id="extra-pwidth-value">95 ms</strong></span><input type="range" id="extra-pwidth" data-session-field="pwidth" min="20" max="250" step="5" value="95"></label>
+<label class="drawer-slider" data-ecg-tip="qwidth"><span class="drawer-label"><span>Q width:</span><strong id="extra-qwidth-value">100%</strong></span><input type="range" id="extra-qwidth" data-session-field="qwidth" min="25" max="400" step="5" value="100"></label>
+<label class="drawer-slider" data-ecg-tip="rwidth"><span class="drawer-label"><span>R width:</span><strong id="extra-rwidth-value">100%</strong></span><input type="range" id="extra-rwidth" data-session-field="rwidth" min="25" max="400" step="5" value="100"></label>
+<label class="drawer-slider" data-ecg-tip="swidth"><span class="drawer-label"><span>S width:</span><strong id="extra-swidth-value">100%</strong></span><input type="range" id="extra-swidth" data-session-field="swidth" min="25" max="400" step="5" value="100"></label>
+
+          <label class="drawer-slider" data-ecg-tip="qrs">
+            <span class="drawer-label">
+              <img class="drawer-label-icon" src="assets/icons/wave/qrs-width.svg" alt="" aria-hidden="true" />
+              <span>QRS width:</span>
+              <strong id="drawerQrsWidthValue">90 ms</strong>
+            </span>
+            <input id="drawerQrsWidthSlider" type="range" min="30" max="400" step="5" value="90" />
+          </label>
+
+          <label class="drawer-slider" data-ecg-tip="twidth">
+            <span class="drawer-label">
+              <img class="drawer-label-icon" src="assets/icons/wave/t-width.svg" alt="" aria-hidden="true" />
+              <span>T width:</span>
+              <strong id="drawerTWidthValue">120 ms</strong>
+            </span>
+            <input id="drawerTWidthSlider" type="range" min="20" max="400" step="5" value="120" />
+          </label>
+        </section>
+
+      </div>
+      <footer class="drawer-footer">
+        <button id="drawerResetWaveformBtn" type="button" class="secondary-btn">
+          Reset ECG Sliders
+        </button>
+
+        <button id="closeEcgControlsFooterBtn" type="button">
+          Done
+        </button>
+
+      </footer>
+
+    </aside>
+  </div>
+
+  <!-- MANUAL / HELP DRAWER -->
+  <div id="manualOverlay" class="settings-overlay manual-overlay hidden">
+    <aside class="settings-modal manual-modal" role="dialog" aria-modal="true" aria-labelledby="manualTitle">
+
+      <header class="settings-header">
+        <h2 id="manualTitle">Manual</h2>
+
+        <button id="closeManualBtn" class="icon-btn" type="button" aria-label="Close manual">
+          ✕
+        </button>
+      </header>
+
+      <div class="settings-body manual-body">
+        <div id="desktopExplorer"></div>
+        <details><summary>Classic quick start</summary>
+
+        <section class="manual-section">
+          <h3 class="manual-section-title">
+            <img src="assets/icons/help.svg" alt="" aria-hidden="true" />
+            Quick Start
+          </h3>
+          <p>
+            Choose a rhythm, set the heart rate, adjust signal height if needed,
+            then print or export the ECG as PDF.
+          </p>
+        </section>
+
+        <section class="manual-section">
+          <h3 class="manual-section-title">
+            <img src="assets/icons/ecg-controls.svg" alt="" aria-hidden="true" />
+            Top Controls
+          </h3>
+          <p><strong>Heart Rate:</strong> sets beats per minute.</p>
+          <p><strong>Recommended:</strong> restores the default HR for the selected rhythm.</p>
+          <p><strong>Rhythm:</strong> changes the ECG pattern.</p>
+          <p><strong>Noise:</strong> adds visual signal noise.</p>
+
+          <p><strong>Signal height:</strong> changes the on-screen amplitude. The print gain stays at 10 mm/mV.</p>
+        </section>
+
+        <section class="manual-section">
+          <h3 class="manual-section-title">
+            <img src="assets/icons/settings.svg" alt="" aria-hidden="true" />
+            Page Settings
+          </h3>
+          <p><strong>ECG page scale:</strong> changes the visible ECG page size.</p>
+          <p><strong>Grid opacity:</strong> controls ECG paper grid visibility.</p>
+          <p><strong>Dark mode:</strong> changes only the app theme.</p>
+        </section>
+
+        <section class="manual-section">
+          <h3 class="manual-section-title">
+            <img src="assets/icons/wave/qrs-width.svg" alt="" aria-hidden="true" />
+            ECG Controls
+          </h3>
+          <p>
+            Tune the PR interval, wave heights, and wave widths.
+          </p>
+        </section>
+        </details>
+      </div>
+
+      <footer class="settings-footer">
+        <button id="closeManualFooterBtn" type="button">
+          Done
+        </button>
+      </footer>
+
+    </aside>
+  </div>
+
+  <!-- ============================================================
+       SCRIPTS
+       index.html is the starting point.
+       Every path is relative to index.html.
+  ============================================================ -->
+  <script src="data/rhythm-profiles.js"></script>
+
+  <script src="js/ecg-grid.js"></script>
+  <script src="js/ecg-leads.js"></script>
+  <script src="js/ecg-rhythms.js"></script>
+  <script src="js/ecg-math.js"></script>
+  <script src="js/ecg-artifacts.js"></script>
+  <script src="js/ecg-wave.js"></script>
+  <script src="js/ecg-inspection.js"></script>
+  <script src="js/ecg-renderer.js"></script>
+  <script src="js/ecg-print.js"></script>
+
+  <dialog id="desktopPrintOptions" class="desktop-print-options" aria-labelledby="desktopPrintTitle">
+    <h2 id="desktopPrintTitle">Print ECG / PDF</h2>
+    <label><input id="desktopPrintRhythm" type="checkbox"> Include rhythm name</label>
+    <div class="print-actions">
+      <button type="button" id="desktopPrintCancel">Cancel</button>
+      <button type="button" id="desktopPrintContinue">Print / Save PDF</button>
+    </div>
+  </dialog>
+  <div id="printPaper" class="print-paper"></div>
+  <div id="desktopTip" class="desktop-tip" role="tooltip" hidden></div>
+  <script src="js/ecg-controls.js"></script>
+  <script src="js/ecg-education.js"></script>
+  <script src="js/ecg-session.js"></script>
+  <script src="mobile/lead-explorer.js"></script>
+  <dialog id="desktopShareDialog" class="desktop-print-options"><h3>Share preset code</h3><textarea id="desktopShareCode" rows="5" aria-label="Preset code"></textarea><div class="print-actions"><button id="desktopCopyCode" type="button">Copy</button><button id="desktopImportCode" type="button">Import</button><button id="desktopCloseShare" type="button">Close</button></div><p id="desktopShareStatus" role="status"></p></dialog>
+  <script src="script.js?v=studio-v1-responsive-3"></script>
+
+</body>
+
+</html>
