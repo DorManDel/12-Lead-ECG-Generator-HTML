@@ -363,3 +363,7 @@ The mobile Manual includes a schematic anatomical lead map, standard/right-sided
 Mobile UX review: all 12 leads on startup, SVG paper signature, left navigation, continuous BPM swipe and swipe-to-dismiss waveform controls. Verify these gestures on an actual phone before release.
 
 Final mobile review: AF teaching example defaults to 150 BPM (rapid ventricular response; not a clinical target), P-wave controls remain unavailable for AF. Screen zoom up to 500%; larger transparent author marks. The guide offers an unmodified standard electrode-placement reference (Jmarchn, CC BY-SA 3.0) and Gray's Anatomy plate 1216 (public domain), alongside the selectable schematic. Reference plates are external images with source links; they are not calibrated interactive overlays.
+
+### Release candidate entrypoint
+
+The root now opens ECG Studio (responsive viewer) on desktop and mobile. The previous canvas interface remains available at `?view=desktop` and via the new navigation link. The guide highlights measuring electrodes/polarity and the frontal lead axis, including all six limb leads and six chest leads. Gray's Anatomy plate 1216 is the main reference; anatomical reference images are separately credited and the interactive body remains schematic. The final printed signature uses a 4.3 mm SVG font size. GitHub Pages must publish the release branch from its root to make these changes public.

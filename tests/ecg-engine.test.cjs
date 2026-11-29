@@ -207,3 +207,23 @@ test("AF teaching example defaults to rapid ventricular response without discret
   assert.equal(signal.timeline.atrial.length, 0);
   assert.equal(create("afib", {rate:95}).config.rate, 95);
 });
+
+
+test("guide lead connections distinguish the ten electrodes from twelve electrical views", () => {
+  const context = vm.createContext({ window: { ECG } });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "mobile/lead-explorer.js"), "utf8"), context);
+  const explorer = ECG.leadExplorer;
+  assert.equal(explorer.formula("II"), "II = LL − RA");
+  assert.equal(explorer.formula("aVR"), "aVR = RA − (LA + LL)/2");
+  assert.equal(explorer.formula("V4"), "V4 = V4 − (RA + LA + LL)/3");
+  for (const right of [false,true]) for (const lead of ECG.leadOrder(right)) {
+    const svg = explorer.mapSvg(lead,right);
+    assert.match(svg, /data-electrode="RA"/);
+    assert.match(svg, /data-electrode="LA"/);
+    assert.match(svg, /data-electrode="RL"/);
+    assert.match(svg, /data-electrode="LL"/);
+    assert.ok(svg.includes('data-lead="'+lead+'"'));
+    assert.ok(svg.includes('aria-pressed="true"'));
+    assert.doesNotMatch(svg, /NaN|Infinity/);
+  }
+});

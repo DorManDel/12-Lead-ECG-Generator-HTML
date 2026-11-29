@@ -78,7 +78,7 @@
         svg += text(width - 49, 7, "25 mm/s · 10 mm/mV");
         svg += text(width - 49, 13, "1 mV · 200 ms");
         svg += `<text x="${width - margin}" y="154" text-anchor="end" font-family="Arial,sans-serif"
-          font-size="3.6" font-weight="700" fill="#30424d" data-signature>Made by Dor Mandel</text>`;
+          font-size="4.3" font-weight="700" fill="#30424d" data-signature>Made by Dor Mandel</text>`;
       }
     } else {
       const margin = unit * 2.5;
