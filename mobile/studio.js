@@ -65,7 +65,7 @@ let rotationFrom;
 let rotationAnimation;
 let activeGroup = "height";
 let activePanel = "";
-let selectedLead = "II";
+let selectedLead = "All";
 let presenter = false;
 let zoom = 1;
 let centerX = .5;
@@ -81,7 +81,11 @@ let finishDrag;
 let signal;
 let frame;
 let toastTimer;
-let wheelY;
+let wheelGesture = null;
+let wheelDragged = false;
+let sheetGesture = null;
+let waveReference = "";
+let guide = null;
 let includeRhythmOnPrint = false;
 
 function savePrefs() {
@@ -98,6 +102,7 @@ function setTheme(theme) {
 
 function setOrientation(value) {
   finishDrag?.();
+  cancelSheetDrag();
   if (orientation !== value) {
     if (visibleWidth && paperHeight && !motionPreference.matches &&
         !document.documentElement.classList.contains("device-preview")) {
@@ -120,6 +125,7 @@ function setOrientation(value) {
 
 function setPanel(panel) {
   finishDrag?.();
+  cancelSheetDrag();
   closeWheel();
   closePicker();
   activePanel = panel;
@@ -156,6 +162,8 @@ function setPresenter(on) {
 }
 
 function openInfo(title, content) {
+  guide = null;
+  info.classList.remove("explorer-dialog");
   finishDrag?.();
   closeWheel();
   closePicker();
@@ -210,8 +218,18 @@ function controlRow(key) {
     <button type="button" data-step="${key}" data-delta="1" aria-label="Increase ${label}"${disabled}>+</button></div></div>`;
 }
 
+function updateWaveReference(key = "all") {
+  const target = $("waveIndicator");
+  const selected = Object.hasOwn(ECG.education.waveTips, key) ? key : "all";
+  if (waveReference === selected && target.childElementCount) return;
+  waveReference = selected;
+  const label = selected === "all" ? "PQRST reference" : controlLabel(selected);
+  target.innerHTML = `<span>${label} · schematic</span>${ECG.education.waveDiagram(selected)}`;
+}
+
 function drawControls() {
   finishDrag?.();
+  updateWaveReference();
   $("tabs").innerHTML = Object.entries(groups).map(([key, [label, short, symbol]]) =>
     `<button type="button" data-group="${key}" class="${key === activeGroup ? "selected" : ""}"
       aria-label="${label}" aria-pressed="${key === activeGroup}">${icon(symbol)}<span>${short}</span></button>`).join("");
@@ -228,6 +246,7 @@ function drawControls() {
       onStart(input) {
         finishDrag?.();
         liveRange = input;
+        updateWaveReference(range.dataset.range);
         finishDrag = end;
         row.classList.add("live-row");
         sheet.classList.add("is-editing");
@@ -257,6 +276,7 @@ function drawControls() {
 
 function setValue(key, value) {
   const control = controls[key];
+  if (activePanel === "controls") updateWaveReference(key);
   if (!isAvailable(key) || !Number.isFinite(Number(value))) return;
   const aligned = control.min + Math.round((Number(value) - control.min) / control.step) * control.step;
   state[key] = Math.min(control.max, Math.max(control.min, aligned));
@@ -340,6 +360,7 @@ function renderScreen() {
   });
   applyViewport();
   if (rotationFrom) animateRotation(w, h);
+  if (info.open) guide?.refresh();
 }
 
 function animateRotation(width, height) {
@@ -364,6 +385,13 @@ function applyViewport() {
   centerX = box.centerX;
   centerY = box.centerY;
   svg.setAttribute("viewBox", [box.x, box.y, box.width, box.height].join(" "));
+  // Signature is SVG text on the visible paper, not an HTML badge.
+  const signature = svg.querySelector("[data-screen-signature]");
+  if (signature) {
+    signature.setAttribute("x", Math.min(paperWidth, box.x + box.width) - 8 / zoom);
+    signature.setAttribute("y", Math.min(paperHeight, box.y + box.height) - 5 / zoom);
+    signature.setAttribute("font-size", 10 / zoom);
+  }
   $("zoomReset").textContent = Math.round(zoom * 100) + "%";
   const output = $("diagnostics");
   output.hidden = !prefs.diagnostics;
@@ -446,9 +474,25 @@ function openPage(page) {
   if (page === "print") openPrintOptions();
   if (page === "fullscreen") toggleFullscreen();
   if (page === "share") openShare();
-  if (page === "manual") openInfo("Manual / Guide", `<p>Choose a rhythm preset. Open Waveform Controls to adjust wave heights, timing, widths or artifacts.</p>
-    <p>Drag a slider for a live preview. The amber mark shows the preset's default. Use Reset to restore that value.</p>
-    <p>Choose a single lead or 12 leads in either orientation. Drag a single lead sideways to see more of the tracing. Presenter keeps the current selection.</p>`);
+  if (page === "manual") {
+    openInfo("Manual / Guide", ECG.leadExplorer.markup);
+    info.classList.add("explorer-dialog");
+    guide = ECG.leadExplorer.mount($("infoBody"), {
+      getSignal, getState: () => state, getRight: () => prefs.rightSided,
+      initialLead: selectedLead === "All" ? "II" : selectedLead,
+      setPreset: choosePreset, setRate: value => setValue("rate", value),
+      canSetRate: () => isAvailable("rate"),
+      showLead(lead, right) {
+        if (prefs.rightSided !== right) {
+          prefs.rightSided = right;
+          savePrefs();
+          drawLeadPicker();
+        }
+        chooseLead(lead);
+        info.close();
+      }
+    });
+  }
   if (page === "settings") openSettings();
   if (page === "about") openInfo("About & Contact", `<p>ECG Studio is an educational 12-lead ECG simulator by Dor Mandel.</p>
     <p><a href="https://github.com/DorManDel/12-Lead-ECG-Generator-HTML/issues">Send feedback on GitHub</a></p>`);
@@ -554,6 +598,13 @@ $("tabs").onclick = event => {
   drawControls();
   $("tabs").querySelector(".selected").focus({ preventScroll: true });
 };
+for (const eventName of ["focusin", "pointerdown"]) {
+  $("groups").addEventListener(eventName, event => {
+    const row = event.target.closest("[data-row]");
+    if (row) updateWaveReference(row.dataset.row);
+  });
+}
+info.addEventListener("close", () => { guide = null; info.classList.remove("explorer-dialog"); });
 $("groups").onclick = event => {
   const button = event.target.closest("button");
   if (!button) return;
@@ -626,17 +677,68 @@ document.addEventListener("pointerdown", event => {
 document.addEventListener("focusin", event => dismissPickerOutside(event.target));
 $("wheelPrev").onclick = () => setValue("rate", state.rate + 1);
 $("wheelNext").onclick = () => setValue("rate", state.rate - 1);
-$("wheel").addEventListener("touchstart", event => { wheelY = event.touches[0].clientY; }, { passive: true });
-$("wheel").addEventListener("touchend", event => {
-  const delta = wheelY - event.changedTouches[0].clientY;
-  if (Math.abs(delta) > 12) setValue("rate", state.rate + Math.round(delta / 15));
-}, { passive: true });
-for (const id of ["rateInput", "wheel"]) {
-  $(id).addEventListener("wheel", event => {
-    if (id === "rateInput" && document.activeElement !== $(id)) return;
-    event.preventDefault();
-    setValue("rate", state.rate + (event.deltaY < 0 ? 1 : -1));
-  }, { passive: false });
+const wheel = $("wheel");
+wheel.addEventListener("pointerdown", event => {
+  wheelDragged = false;
+  if (!event.isPrimary || event.button !== 0 || event.target.closest("input")) return;
+  wheelGesture = { id: event.pointerId, y: event.clientY, rate: state.rate };
+  event.target.setPointerCapture(event.pointerId);
+});
+wheel.addEventListener("pointermove", event => {
+  if (wheelGesture?.id !== event.pointerId) return;
+  const delta = wheelGesture.y - event.clientY;
+  if (Math.abs(delta) < 7 && !wheelDragged) return;
+  wheelDragged = true;
+  setValue("rate", wheelGesture.rate + Math.round(delta / 12));
+});
+for (const name of ["pointerup", "pointercancel", "lostpointercapture"]) {
+  wheel.addEventListener(name, event => {
+    if (wheelGesture?.id === event.pointerId) wheelGesture = null;
+  });
+}
+wheel.addEventListener("click", event => {
+  if (!wheelDragged) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  wheelDragged = false;
+}, true);
+wheel.addEventListener("wheel", event => {
+  if (event.target.closest("input") && document.activeElement !== event.target) return;
+  event.preventDefault();
+  setValue("rate", state.rate + (event.deltaY < 0 ? 1 : -1));
+}, { passive: false });
+
+// Drag the header/handle only; never intercept slider gestures or list scrolling.
+function cancelSheetDrag() {
+  sheetGesture = null;
+  sheet.classList.remove("is-dragging");
+  sheet.style.removeProperty("transform");
+}
+for (const handle of sheet.querySelectorAll(".sheet-handle, .sheet-header")) {
+  handle.addEventListener("pointerdown", event => {
+    if (activePanel !== "controls" || liveRange || !event.isPrimary || event.button !== 0 || event.target.closest("button")) return;
+    const horizontal = orientation === "landscape";
+    sheetGesture = { id: event.pointerId, horizontal, start: horizontal ? event.clientX : event.clientY, delta: 0 };
+    handle.setPointerCapture(event.pointerId);
+    sheet.classList.add("is-dragging");
+  });
+  handle.addEventListener("pointermove", event => {
+    if (sheetGesture?.id !== event.pointerId) return;
+    const g = sheetGesture;
+    g.delta = Math.max(0, (g.horizontal ? event.clientX : event.clientY) - g.start);
+    sheet.style.transform = g.horizontal ? "translateX(" + g.delta + "px)" : "translateY(" + g.delta + "px)";
+  });
+  handle.addEventListener("pointerup", event => {
+    if (sheetGesture?.id !== event.pointerId) return;
+    const g = sheetGesture;
+    const extent = g.horizontal ? sheet.offsetWidth : sheet.offsetHeight;
+    const dismiss = g.delta >= Math.min(100, extent * .25);
+    cancelSheetDrag();
+    if (dismiss) { setPanel(""); $("waveBtn").focus({ preventScroll: true }); }
+  });
+  for (const name of ["pointercancel", "lostpointercapture"]) {
+    handle.addEventListener(name, event => { if (sheetGesture?.id === event.pointerId) cancelSheetDrag(); });
+  }
 }
 $("zoomMinus").onclick = () => changeZoom(.8);
 $("zoomPlus").onclick = () => changeZoom(1.25);

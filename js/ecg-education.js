@@ -25,7 +25,7 @@
   const related = { pwidth: "p", qwidth: "q", rwidth: "r", swidth: "s", twidth: "tw" };
 
   function waveDiagram(key) {
-    if (!Object.hasOwn(waveTips, key)) return "";
+    if (key !== "all" && !Object.hasOwn(waveTips, key)) return "";
     const highlight = related[key] ?? key;
     const range = highlight === "pr" ? [22, 84, "PR"] : highlight === "qrs" ? [84, 143, "QRS"] : null;
     const band = range
@@ -37,7 +37,7 @@
       <path d="M10 53H22M62 53H84M143 53H160M218 53H230" fill="none" stroke="#93aebe" stroke-width="1.7"/>
       ${band}
       ${parts.map(([id, label, x, y, path, color]) => {
-        const active = highlight === id || (highlight === "qrs" && ["q", "r", "s"].includes(id));
+        const active = highlight === "all" || highlight === id || (highlight === "qrs" && ["q", "r", "s"].includes(id));
         return `<g opacity="${active || range ? 1 : .46}"><path d="${path}" fill="none" stroke="${color}" stroke-width="${active ? 3 : 2}" stroke-linejoin="round"/><text x="${x}" y="${y}" fill="${color}">${label}</text></g>`;
       }).join("")}</g></svg>`;
   }

@@ -355,3 +355,9 @@ The shared educational engine is split into three steps:
 Run `node --test tests/ecg-engine.test.cjs` to check timing, control isolation, lead equations, deterministic rhythm events, and SVG calibration. Before release, check dragging and rotation on a physical Android device, measure a page printed at actual size (100%), and review the synthetic morphologies with a clinician.
 
 References for the modeled features: [ECG units and lead conventions](https://www.ncbi.nlm.nih.gov/books/NBK549803/), [arrhythmia morphology](https://www.merckmanuals.com/professional/cardiovascular-disorders/overview-of-arrhythmias-and-conduction-disorders/overview-of-arrhythmias), and [ST and electrolyte patterns](https://pmc.ncbi.nlm.nih.gov/articles/PMC6009807/).
+
+### Mobile teaching explorer
+
+The mobile Manual includes a schematic anatomical lead map, standard/right-sided chest views, a frontal limb-axis view and live four-second traces sampled from the same engine. Compare all 12 uses a shared display gain; presets and BPM use the simulator state. The PQRST control indicator is a schematic reference, not a measured component boundary. The original vector anatomy is illustrative, not a clinical placement trainer. See the references in the guide.
+
+Mobile UX review: all 12 leads on startup, SVG paper signature, left navigation, continuous BPM swipe and swipe-to-dismiss waveform controls. Verify these gestures on an actual phone before release.

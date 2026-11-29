@@ -57,7 +57,7 @@
       const left = print ? 16 : margin;
       const top = print ? 18 : Math.max(unit * 1.5, 6);
       const rows = print ? 4 : Math.ceil(ECG.leads.length / columns);
-      const row = (height - top - (print ? 9 : unit * 2)) / rows;
+      const row = (height - top - (print ? 9 : Math.max(16, unit * 2))) / rows;
       const column = (width - left - margin) / columns;
       const leadNames = ECG.leadOrder(rightSided, columns);
       leadNames.forEach((name, index) => {
@@ -83,8 +83,9 @@
     } else {
       const margin = unit * 2.5;
       const top = unit * 3;
-      svg += strip(lead, "Lead " + lead, margin, top, width - margin * 2, height - top - margin);
+      svg += strip(lead, "Lead " + lead, margin, top, width - margin * 2, height - top - Math.max(margin, 16));
     }
+    if (!print) svg += `<text x="${width - 8}" y="${height - 5}" text-anchor="end" font-family="Arial,sans-serif" font-size="10" font-weight="600" fill="#30424d" pointer-events="none" data-screen-signature>Made by Dor Mandel</text>`;
     return svg;
   }
 
