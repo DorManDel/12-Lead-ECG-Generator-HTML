@@ -366,8 +366,10 @@ Final mobile review: AF teaching example defaults to 150 BPM (rapid ventricular 
 
 ### Release candidate entrypoint
 
-The root now opens ECG Studio (responsive viewer) on desktop and mobile. The previous canvas interface remains available at `?view=desktop` and via the new navigation link. The guide highlights measuring electrodes/polarity and the frontal lead axis, including all six limb leads and six chest leads. Gray's Anatomy plate 1216 is the main reference; anatomical reference images are separately credited and the interactive body remains schematic. The final printed signature uses a 4.3 mm SVG font size. GitHub Pages must publish the release branch from its root to make these changes public.
+The root chooses the classic desktop canvas layout for mouse/trackpad users and the responsive mobile layout for primary coarse touch input without hover. Explicit `?view=desktop` and `?view=mobile` overrides remain supported. The desktop toolbar does not expose the mobile preview button. The guide highlights measuring electrodes/polarity and the frontal lead axis, including all six limb leads and six chest leads. Gray's Anatomy plate 1216 is the main reference; anatomical reference images are separately credited and the interactive body remains schematic. The printed signature uses a 5.5 mm SVG font size, translucent and embedded in the paper. GitHub Pages must publish the release branch from its root to make these changes public.
 
 Release V1 polish: the guide's extra learning resources are grouped under a single collapsed disclosure. The print signature is larger (5.5 mm SVG font), translucent, and moved up into the paper. This is visual attribution, not copy protection; the signature can still be removed by editing or cropping an image. Chest close-up refinement is deferred.
 
 Desktop compatibility: the classic desktop layout is again the default on large screens. It now uses the same Lead Explorer, shared ECG1-compatible preset schema, full artifact selector, independent wave widths, atrial rate, lead picker, and active wave reference. Browser/phone parity is subject to visual acceptance testing; desktop page-scale/gesture behavior is layout-specific.
+
+Desktop polish: the duplicate footer attribution is removed; attribution within the ECG canvas and printed SVG remains. Both device layouts share the ECG1 session schema.

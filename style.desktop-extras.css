@@ -86,3 +86,33 @@
 .explorer-more > summary { cursor:pointer; padding:9px 11px; font-weight:600; font-size:12px; }
 .explorer-more-content { display:grid; gap:7px; padding:0 10px 10px; }
 .explorer-more-content > details > summary { cursor:pointer; padding:5px 0; }
+
+/* Classic desktop: balanced toolbar, one ECG signature, paper fills remaining height. */
+.app-wrapper { grid-template-rows:auto auto minmax(0,1fr); }
+.app-header-inner { grid-template-columns:minmax(48px,1fr) minmax(0,auto) minmax(0,1fr); }
+.header-left { gap:7px; }
+.app-header .header-btn { min-height:40px; height:40px; border-radius:11px; padding:0 12px; white-space:nowrap; box-shadow:0 2px 8px #00000010; }
+.app-header .settings-mini-btn,.app-header .manual-header-btn,.app-header .desktop-icon-action { width:40px; min-width:40px; max-width:40px; padding:0; flex:0 0 40px; }
+.app-header .ecg-controls-header-btn,.app-header .print-header-btn { min-width:0; max-width:none; width:auto; flex:0 0 auto; }
+.app-header .btn-svg-icon { width:18px; height:18px; }
+.app-header .desktop-icon-action svg { filter:none; }
+.app-header .header-btn:focus-visible { outline:2px solid var(--studio-accent); outline-offset:3px; }
+.app-header #desktopFullscreen[aria-pressed="true"] { border-color:var(--studio-accent); color:var(--studio-accent); }
+.desktop-paper-tools { margin:0; padding:0 10px; min-height:30px; }
+.desktop-paper-tools label { display:flex; align-items:center; gap:8px; font-size:12px; }
+.desktop-paper-tools select { min-width:108px; padding:4px 8px; }
+.desktop-paper-tools small { color:var(--studio-muted); }
+.paper-shell { min-height:0; }
+@media(max-width:1200px) {
+  .app-header-inner { grid-template-columns:48px minmax(0,1fr) auto; }
+  .app-header .brand-title { font-size:clamp(1.05rem,2.3vw,1.7rem); }
+}
+@media(max-width:850px) {
+  .app-header .header-left .btn-text { display:none; }
+  .app-header .header-left .header-btn { width:38px; min-width:38px; max-width:38px; padding:0; flex:0 0 38px; }
+  .app-header .brand-subtitle { font-size:.67rem; white-space:normal; }
+}
+@media(max-width:550px) {
+  .app-header-inner { grid-template-columns:auto auto; grid-template-areas:"brand brand" "settings actions"; }
+}
+@media(max-width:1050px) { .app-wrapper { grid-template-rows:auto auto auto; } .paper-shell { min-height:420px; } }

@@ -37,12 +37,12 @@
   <!-- Temporary Clean CSS -->
   <link rel="stylesheet" href="style.clean.css" />
   <link rel="stylesheet" href="style.theme.css" />
-  <link rel="stylesheet" href="style.desktop-extras.css" />
+  <link rel="stylesheet" href="style.desktop-extras.css?v=studio-v1-desktop-2" />
   <script>
     const requestedView = new URLSearchParams(location.search).get("view");
-    const mobileDevice = matchMedia("(max-width: 650px), (max-width: 1100px) and (max-height: 600px) and (pointer: coarse)").matches;
+    const mobileDevice = matchMedia("(pointer: coarse) and (hover: none)").matches;
     if (requestedView === "mobile" || (requestedView !== "desktop" && mobileDevice)) {
-      location.replace(new URL("mobile/", location.href));
+      location.replace(new URL("mobile/?view=mobile", location.href));
     }
   </script>
 </head>
@@ -89,16 +89,12 @@
           <img class="btn-svg-icon" src="assets/icons/help.svg" alt="" aria-hidden="true" />
         </button>
 
-        <a class="header-btn mobile-preview-btn" href="mobile/?view=preview" aria-label="Mobile preview" title="Open mobile layout">
-          <svg class="btn-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 5h3m-2 13.5h1" stroke-linecap="round"/></svg>
-          <span class="btn-text">Mobile preview</span>
-        </a>
-        <button id="desktopFullscreen" type="button" class="header-btn" title="Full screen" aria-label="Full screen">⛶</button>
-        <button id="desktopShare" type="button" class="header-btn" title="Share preset" aria-label="Share preset">Share</button>
+        <button id="desktopFullscreen" type="button" class="header-btn desktop-icon-action" title="Full screen" aria-label="Full screen" aria-pressed="false"><svg class="btn-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path data-fullscreen-path d="M8 3H3v5m13-5h5v5M3 16v5h5m13 0h5v-5"/></svg></button>
+        <button id="desktopShare" type="button" class="header-btn desktop-icon-action" title="Share preset" aria-label="Share preset"><svg class="btn-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/></svg></button>
         <button id="printBtn" type="button" class="header-btn print-header-btn">
           <img class="btn-svg-icon" src="assets/icons/print.svg" alt="" aria-hidden="true" />
           <span class="btn-text">Print / PDF</span>
-          <img class="btn-svg-icon" src="assets/icons/document.svg" alt="" aria-hidden="true" />
+
         </button>
       </div>
 
@@ -212,17 +208,14 @@
 
 
       <!-- ECG CANVAS -->
-      <div class="desktop-paper-tools"><label>Lead <select id="desktopLead" aria-label="Lead to display"></select></label><small>Print / PDF always includes all 12 leads.</small></div>
+      <div class="desktop-paper-tools"><label>Lead <select id="desktopLead" aria-label="Lead to display"></select></label><small>Print / PDF · 12 leads</small></div>
       <section class="paper-shell" aria-label="ECG print preview">
         <div class="ecg-center-wrapper">
           <canvas id="ecgCanvas" width="1600" height="1000"></canvas>
         </div>
       </section>
 
-      <!-- PAGE FOOTER / CREDITS -->
-      <footer class="page-footer">
-        <span class="credits">- made by Dor Mandel -</span>
-      </footer>
+
 
     </main>
   </div>
@@ -492,7 +485,7 @@
   <script src="js/ecg-session.js"></script>
   <script src="mobile/lead-explorer.js"></script>
   <dialog id="desktopShareDialog" class="desktop-print-options"><h3>Share preset code</h3><textarea id="desktopShareCode" rows="5" aria-label="Preset code"></textarea><div class="print-actions"><button id="desktopCopyCode" type="button">Copy</button><button id="desktopImportCode" type="button">Import</button><button id="desktopCloseShare" type="button">Close</button></div><p id="desktopShareStatus" role="status"></p></dialog>
-  <script src="script.js"></script>
+  <script src="script.js?v=studio-v1-desktop-2"></script>
 
 </body>
 

@@ -1011,4 +1011,8 @@ document.getElementById("desktopShare").onclick=()=>{shareCode.value=session.enc
 document.getElementById("desktopCopyCode").onclick=async()=>{try{await navigator.clipboard.writeText(shareCode.value);shareStatus.textContent="Copied";}catch{shareCode.select();shareStatus.textContent="Copy the selected code."; }};
 document.getElementById("desktopImportCode").onclick=()=>{try{applySessionState(session.decode(shareCode.value.trim()));shareStatus.textContent="Imported";}catch(error){shareStatus.textContent=error.message;}};
 document.getElementById("desktopCloseShare").onclick=()=>shareDialog.close();
-document.getElementById("desktopFullscreen").onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{document.getElementById("desktopFullscreen").title="Full screen unavailable in this browser";}};
+const fullscreenButton=document.getElementById("desktopFullscreen");
+function syncDesktopFullscreen(){const on=Boolean(document.fullscreenElement);fullscreenButton.setAttribute("aria-pressed",String(on));fullscreenButton.title=on?"Exit full screen":"Full screen";fullscreenButton.setAttribute("aria-label",fullscreenButton.title);fullscreenButton.querySelector("[data-fullscreen-path]").setAttribute("d",on?"M3 8h5V3m13 5h-5V3M3 16h5v5m13-5h-5v5":"M8 3H3v5m13-5h5v5M3 16v5h5m13 0h5v-5");}
+fullscreenButton.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{fullscreenButton.title="Full screen unavailable in this browser";}};
+document.addEventListener("fullscreenchange",syncDesktopFullscreen);
+syncDesktopFullscreen();
