@@ -341,3 +341,17 @@ This project currently has no formal license.
 Made by Dor Mandel
 ```
 </div> 
+
+### ECG Studio development preview
+
+Open `mobile/` to try the responsive SVG viewer on a desktop browser. On phones, the root opens this view automatically. Portrait shows a selected lead and Lead II rhythm strip. Landscape and Presenter show the 12-lead view.
+
+The shared educational engine is split into three steps:
+
+1. `js/ecg-rhythms.js` schedules atrial and ventricular events in milliseconds. For regular sinus rhythm, RR = 60,000 / BPM. PR is the time from atrial onset to a conducted QRS. Irregular, ectopic, and blocked patterns use distinct event rules.
+2. `js/ecg-wave.js` sums compact wave components in millivolts, then adds seeded synthetic artifacts. The limb leads in `js/ecg-leads.js` derive from I and II: III = II − I, aVR = −(I + II) / 2, aVL = I − II / 2, and aVF = II − I / 2. Precordial shapes use illustrative component axes. The 30 preset examples are in `data/rhythm-profiles.js`.
+3. The screen and print render the same signal. The A4 SVG uses 25 mm/s and 10 mm/mV, so the 200 ms, 1 mV pulse is 5 mm wide and 10 mm tall. Display zoom and screen amplitude can be adjusted independently of print calibration.
+
+Run `node --test tests/ecg-engine.test.cjs` to check timing, control isolation, lead equations, deterministic rhythm events, and SVG calibration. Before release, check dragging and rotation on a physical Android device, measure a page printed at actual size (100%), and review the synthetic morphologies with a clinician.
+
+References for the modeled features: [ECG units and lead conventions](https://www.ncbi.nlm.nih.gov/books/NBK549803/), [arrhythmia morphology](https://www.merckmanuals.com/professional/cardiovascular-disorders/overview-of-arrhythmias-and-conduction-disorders/overview-of-arrhythmias), and [ST and electrolyte patterns](https://pmc.ncbi.nlm.nih.gov/articles/PMC6009807/).

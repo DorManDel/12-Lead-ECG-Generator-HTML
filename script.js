@@ -48,7 +48,6 @@ const controls = {
   rhythm: document.getElementById("rhythm"),
   noiseLevel: document.getElementById("noiseLevel"),
 
-  rightEcgToggle: document.getElementById("rightEcgToggle"),
 
   recommendedHrBtn: document.getElementById("recommendedHrBtn"),
 
@@ -67,8 +66,8 @@ const controls = {
   closeManualBtn: document.getElementById("closeManualBtn"),
   closeManualFooterBtn: document.getElementById("closeManualFooterBtn"),
 
-  drawerBeatSpacingSlider: document.getElementById("drawerBeatSpacingSlider"),
-  drawerBeatSpacingValue: document.getElementById("drawerBeatSpacingValue"),
+  drawerPrSlider: document.getElementById("drawerPrSlider"),
+  drawerPrValue: document.getElementById("drawerPrValue"),
 
   drawerPHeightSlider: document.getElementById("drawerPHeightSlider"),
   drawerPHeightValue: document.getElementById("drawerPHeightValue"),
@@ -119,15 +118,14 @@ const controls = {
 const DEFAULT_PREFS = {
   darkMode: false,
   pageScale: 88,
-  signalHeight: 45,
+  signalHeight: 100,
   gridOpacity: 100,
 
   heartRate: 75,
   rhythm: "normal",
   noiseLevel: "0",
-  rightEcg: false,
 
-  beatSpacing: 75,
+  pr: 160,
 
   pHeightScale: 100,
   qDepthScale: 100,
@@ -136,26 +134,6 @@ const DEFAULT_PREFS = {
   tHeightScale: 100,
   qrsWidthScale: 100,
   tWidthScale: 100
-};
-
-const RHYTHM_RATE_HINTS = {
-  normal: "Recommended: 60–100",
-  brady: "Recommended: 40–59",
-  tachy: "Recommended: 100–160",
-  afib: "Often variable: 80–160",
-  pvc: "Usually base rhythm: 60–100",
-  hyperkalemia: "Variable: 50–120",
-  stemiAnterior: "Often 60–110"
-};
-
-const RHYTHM_DEFAULT_HR = {
-  normal: 75,
-  brady: 45,
-  tachy: 120,
-  afib: 160,
-  pvc: 75,
-  hyperkalemia: 75,
-  stemiAnterior: 80
 };
 
 const STORAGE_KEY = "dor_ecg_generator_prefs_v2";
@@ -212,18 +190,9 @@ function readPrefsFromUI() {
   prefs.rhythm = controls.rhythm.value;
   prefs.noiseLevel = controls.noiseLevel.value;
 
-  prefs.rightEcg = Boolean(controls.rightEcgToggle.checked);
 
   /*** Waveform Scales - Drawer Source ***/
-  prefs.beatSpacing = Number(controls.drawerBeatSpacingSlider.value);
-
-  prefs.pHeightScale = Number(controls.drawerPHeightSlider.value);
-  prefs.qDepthScale = Number(controls.drawerQDepthSlider.value);
-  prefs.rHeightScale = Number(controls.drawerRHeightSlider.value);
-  prefs.sDepthScale = Number(controls.drawerSDepthSlider.value);
-  prefs.tHeightScale = Number(controls.drawerTHeightSlider.value);
-  prefs.qrsWidthScale = Number(controls.drawerQrsWidthSlider.value);
-  prefs.tWidthScale = Number(controls.drawerTWidthSlider.value);
+  prefs.pr = Number(controls.drawerPrSlider.value);
 
   prefs.pHeightScale = Number(controls.drawerPHeightSlider.value);
   prefs.qDepthScale = Number(controls.drawerQDepthSlider.value);
@@ -251,12 +220,11 @@ function applyPrefsToUI() {
   controls.gridOpacitySlider.value = prefs.gridOpacity;
 
   controls.heartRate.value = prefs.heartRate;
-  controls.rhythm.value = prefs.rhythm;
+  controls.rhythm.value = Object.hasOwn(window.ECG.rhythmProfiles, prefs.rhythm) ? prefs.rhythm : "normal";
   controls.noiseLevel.value = prefs.noiseLevel;
 
-  controls.rightEcgToggle.checked = prefs.rightEcg;
 
-  controls.drawerBeatSpacingSlider.value = prefs.beatSpacing;
+  controls.drawerPrSlider.value = prefs.pr;
 
   controls.drawerPHeightSlider.value = prefs.pHeightScale;
   controls.drawerQDepthSlider.value = prefs.qDepthScale;
@@ -269,6 +237,7 @@ function applyPrefsToUI() {
   updateDrawerLabels();
 
   updateSettingsLabels();
+  updateHeartRateHint();
 
   document.documentElement.style.setProperty("--ecg-scale", prefs.pageScale / 100);
 }
@@ -279,9 +248,18 @@ function applyPrefsToUI() {
  * Time Complexity: O(1)
  * Space Complexity: O(1)
  */
+function desktopDefault(key) {
+  const defaults = getProfile(controls.rhythm.value).defaults;
+  return key === "qrs" || key === "twidth" ? 100 : defaults[key];
+}
+
 function updateSettingsLabels() {
+  for (const input of document.querySelectorAll('input[type="range"]')) {
+    const key = waveFields[input.id];
+    window.ECG.glassRange.update(input, key ? desktopDefault(key) : undefined);
+  }
   controls.pageScaleValue.textContent = `${controls.pageScaleSlider.value}%`;
-  controls.signalHeightValue.textContent = controls.signalHeightSlider.value;
+  controls.signalHeightValue.textContent = controls.signalHeightSlider.value + "%";
   controls.gridOpacityValue.textContent = `${controls.gridOpacitySlider.value}%`;
 
 }
@@ -295,7 +273,7 @@ function updateSettingsLabels() {
  * Space Complexity: O(1)
  */
 function updateDrawerLabels() {
-  controls.drawerBeatSpacingValue.textContent = `${controls.drawerBeatSpacingSlider.value}%`;
+  controls.drawerPrValue.textContent = `${controls.drawerPrSlider.value} ms`;
   controls.drawerPHeightValue.textContent = `${controls.drawerPHeightSlider.value}%`;
   controls.drawerQDepthValue.textContent = `${controls.drawerQDepthSlider.value}%`;
   controls.drawerRHeightValue.textContent = `${controls.drawerRHeightSlider.value}%`;
@@ -313,9 +291,10 @@ function updateDrawerLabels() {
  * Space Complexity: O(1)
  */
 function updateHeartRateHint() {
-  const rhythm = controls.rhythm.value;
-  controls.heartRateHint.textContent =
-    RHYTHM_RATE_HINTS[rhythm] || "Recommended: depends on rhythm";
+  const profile = getProfile(controls.rhythm.value);
+  controls.heartRate.disabled = profile.rate === null;
+  controls.recommendedHrBtn.disabled = profile.rate === null;
+  controls.heartRateHint.textContent = profile.rate === null ? "No organized heart rate" : "Preset default: " + profile.rate + " BPM";
 }
 
 /**
@@ -339,7 +318,7 @@ function resetPrefs() {
  * This resets:
  * - HR to the default value of the selected rhythm
  * - Signal height
- * - Beat spacing
+ * - PR interval
  * - P/Q/R/S/T morphology sliders
  * - QRS/T width sliders
  *
@@ -349,7 +328,6 @@ function resetPrefs() {
  * - Grid opacity
  * - Selected rhythm
  * - Noise level
- * - Right ECG
  *
  * Time Complexity: O(1)
  * Space Complexity: O(1)
@@ -358,19 +336,16 @@ function resetWaveformPrefs() {
   const selectedRhythm = controls.rhythm.value;
   const selectedProfile = getProfile(selectedRhythm);
 
-  prefs.heartRate =
-    selectedProfile.forcedRate ||
-    RHYTHM_DEFAULT_HR[selectedRhythm] ||
-    DEFAULT_PREFS.heartRate;
+  prefs.heartRate = selectedProfile.defaults.rate;
 
   prefs.signalHeight = DEFAULT_PREFS.signalHeight;
-  prefs.beatSpacing = DEFAULT_PREFS.beatSpacing;
+  prefs.pr = selectedProfile.defaults.pr;
 
-  prefs.pHeightScale = DEFAULT_PREFS.pHeightScale;
-  prefs.qDepthScale = DEFAULT_PREFS.qDepthScale;
-  prefs.rHeightScale = DEFAULT_PREFS.rHeightScale;
-  prefs.sDepthScale = DEFAULT_PREFS.sDepthScale;
-  prefs.tHeightScale = DEFAULT_PREFS.tHeightScale;
+  prefs.pHeightScale = selectedProfile.defaults.p;
+  prefs.qDepthScale = selectedProfile.defaults.q;
+  prefs.rHeightScale = selectedProfile.defaults.r;
+  prefs.sDepthScale = selectedProfile.defaults.s;
+  prefs.tHeightScale = selectedProfile.defaults.tw;
   prefs.qrsWidthScale = DEFAULT_PREFS.qrsWidthScale;
   prefs.tWidthScale = DEFAULT_PREFS.tWidthScale;
 
@@ -432,7 +407,7 @@ function assertRequiredElements() {
     return false;
   }
 
-  if (!window.ECG.leads || !window.ECG.leadModifiers) {
+  if (!window.ECG.leads || !window.ECG.createSignal) {
     console.error("ECG leads are missing. Check js/ecg-leads.js.");
     return false;
   }
@@ -448,130 +423,28 @@ function assertRequiredElements() {
 /* #endregion */
 
 
-/* #region 05 - Math Helpers */
-
-/**
- * Gaussian helper used to create smooth ECG wave parts.
- *
- * Time Complexity: O(1)
- * Space Complexity: O(1)
- */
-function gaussian(x, center, width, height) {
-  return height * Math.exp(-Math.pow(x - center, 2) / (2 * width * width));
-}
-
-/**
- * Creates deterministic fake noise based on a numeric seed.
- *
- * Time Complexity: O(1)
- * Space Complexity: O(1)
- */
-function randomNoise(seed, amount) {
-  if (!amount) return 0;
-  return Math.sin(seed * 12.9898) * Math.sin(seed * 78.233) * amount;
-}
-
-/**
- * Gets the selected rhythm profile safely.
- *
- * Time Complexity: O(1)
- * Space Complexity: O(1)
- */
 function getProfile(rhythm) {
   return window.ECG.rhythmProfiles[rhythm] || window.ECG.rhythmProfiles.normal;
 }
 
-/**
- * Safely converts a preference percentage into a multiplier.
- *
- * Missing or invalid values fall back to 100%.
- *
- * Time Complexity: O(1)
- * Space Complexity: O(1)
- */
-function scalePercent(value) {
-  const numberValue = Number(value);
+const waveFields = {
+  drawerPrSlider: "pr", drawerPHeightSlider: "p", drawerQDepthSlider: "q",
+  drawerRHeightSlider: "r", drawerSDepthSlider: "s", drawerTHeightSlider: "tw",
+  drawerQrsWidthSlider: "qrs", drawerTWidthSlider: "twidth"
+};
 
-  if (!Number.isFinite(numberValue)) {
-    return 1;
-  }
-
-  return numberValue / 100;
+function createCurrentSignal() {
+  const defaults = getProfile(prefs.rhythm).defaults;
+  return window.ECG.createSignal({
+    preset: prefs.rhythm, rate: Math.min(220, Math.max(30, prefs.heartRate || defaults.rate)),
+    pr: prefs.pr, p: prefs.pHeightScale, q: prefs.qDepthScale, r: prefs.rHeightScale,
+    s: prefs.sDepthScale, tw: prefs.tHeightScale,
+    qrs: defaults.qrs * prefs.qrsWidthScale / 100,
+    twidth: defaults.twidth * prefs.tWidthScale / 100,
+    noiseType: Number(prefs.noiseLevel) ? "muscle" : "clean",
+    noiseAmount: Number(prefs.noiseLevel) / .06 * 100
+  }, 0, 15000);
 }
-/* #endregion */
-
-
-/* #region 06 - ECG Wave Generator */
-/**
- * Creates the base P-QRS-T wave for a single beat.
- *
- * Uses both the selected rhythm profile and user morphology overrides.
- *
- * Time Complexity: O(1)
- * Space Complexity: O(1)
- */
-function baseEcgWave(t, profile, leadLabel) {
-  let y = 0;
-
-  const pHeight = profile.pHeight * scalePercent(prefs.pHeightScale);
-  const qDepth = profile.qDepth * scalePercent(prefs.qDepthScale);
-  const rHeight = profile.rHeight * scalePercent(prefs.rHeightScale);
-  const sDepth = profile.sDepth * scalePercent(prefs.sDepthScale);
-  const tHeight = profile.tHeight * scalePercent(prefs.tHeightScale);
-
-  const qrsWidthScale = scalePercent(prefs.qrsWidthScale);
-  const tWidthScale = scalePercent(prefs.tWidthScale);
-
-  const qrsWidth = profile.qrsWidth * qrsWidthScale;
-  const tWidth = profile.tWidth * tWidthScale;
-
-  y += gaussian(t, 0.18, 0.025, pHeight);
-  y += gaussian(t, 0.38, 0.010 * qrsWidthScale, qDepth);
-  y += gaussian(t, 0.40, qrsWidth, rHeight);
-  y += gaussian(t, 0.43, 0.012 * qrsWidthScale, sDepth);
-  y += gaussian(t, 0.68, tWidth, tHeight);
-
-  const stElevation = profile.stElevation?.[leadLabel] || 0;
-
-  if (t > 0.45 && t < 0.62) {
-    y += stElevation;
-  }
-
-  return y;
-}
-
-/**
- * Adds fibrillation-like baseline movement.
- *
- * Time Complexity: O(1)
- * Space Complexity: O(1)
- */
-function afibBaseline(px) {
-  return (
-    Math.sin(px * 0.08) * 0.04 +
-    Math.sin(px * 0.17) * 0.03 +
-    Math.sin(px * 0.031) * 0.02
-  );
-}
-
-/**
- * Creates a simple PVC-looking wide complex.
- *
- * Time Complexity: O(1)
- * Space Complexity: O(1)
- */
-function pvcWave(t) {
-  let y = 0;
-
-  y += gaussian(t, 0.42, 0.030, 1.35);
-  y += gaussian(t, 0.50, 0.040, -0.75);
-  y += gaussian(t, 0.75, 0.080, -0.35);
-
-  return y;
-}
-
-/* #endregion */
-
 
 /* #region 07 - Draw Helpers */
 
@@ -582,20 +455,21 @@ function pvcWave(t) {
  * Space Complexity: O(1)
  */
 function drawCalibrationPulse(x, y) {
+  const { speed, gain, pulseMs, pulseMv } = window.ECG.calibration;
+  const unit = 10;
+  const rise = gain * pulseMv * unit;
+  const span = speed * pulseMs / 1000 * unit;
   ctx.save();
-
   ctx.strokeStyle = "#111";
   ctx.lineWidth = 2;
-
   ctx.beginPath();
   ctx.moveTo(x, y);
-  ctx.lineTo(x + 15, y);
-  ctx.lineTo(x + 15, y - 50);
-  ctx.lineTo(x + 55, y - 50);
-  ctx.lineTo(x + 55, y);
-  ctx.lineTo(x + 80, y);
+  ctx.lineTo(x + 14, y);
+  ctx.lineTo(x + 14, y - rise);
+  ctx.lineTo(x + 14 + span, y - rise);
+  ctx.lineTo(x + 14 + span, y);
+  ctx.lineTo(x + 27 + span, y);
   ctx.stroke();
-
   ctx.restore();
 }
 
@@ -635,121 +509,30 @@ function drawWatermark() {
   ctx.restore();
 }
 
-/**
- * Returns the visible label for a lead.
- *
- * If Right ECG is enabled, every lead gets an R prefix.
- * Example: I -> RI, V1 -> RV1.
- *
- * Time Complexity: O(1)
- * Space Complexity: O(1)
- */
-function getLeadDisplayLabel(label) {
-  if (!prefs.rightEcg) {
-    return label;
-  }
-
-  return `R${label}`;
-}
-
-/**
- * Draws one ECG lead on the canvas.
- *
- * Time Complexity: O(W)
- * Space Complexity: O(1)
- */
-function drawLead(label, x, y, width, height, heartRate, rhythm, noiseLevel, options = {}) {
-  const baseline = y + height / 2;
-  const profile = getProfile(rhythm);
-  const modifier = window.ECG.leadModifiers[label] || { amp: 1, invert: false };
-
-  const beatSpacingFactor = Number.isFinite(Number(prefs.beatSpacing))
-    ? Number(prefs.beatSpacing) / 100
-    : 1;
-
-  const SMALL_BOX_PX = 10;
-  const PAPER_SPEED_MM_PER_SEC = 25;
-  const SECONDS_PER_SMALL_BOX = 1 / PAPER_SPEED_MM_PER_SEC;
-  const PIXELS_PER_SECOND = SMALL_BOX_PX / SECONDS_PER_SMALL_BOX;
-
-  const pixelsPerBeat = (60 / heartRate) * PIXELS_PER_SECOND * beatSpacingFactor;
-
-  const amplitude = options.signalHeight ?? prefs.signalHeight ?? 45;
+function drawLead(label, x, y, width, height, signal, startMs = 0) {
+  const baseline = y + height * .57;
+  const { speed, gain } = window.ECG.calibration;
+  const gridUnit = 10;
+  const msPerPixel = 1000 / (speed * gridUnit);
+  const pixelsPerMv = gain * gridUnit * prefs.signalHeight / 100;
 
   ctx.save();
-
-  /* 
-  ctx.fillStyle = "#111"; 
-
-  ctx.textAlign = "left";
-  ctx.direction = "ltr";
-  ctx.font = "700 22px Rubik, Arial";
-  ctx.fillText(getLeadDisplayLabel(label), x + 8, y + 26);
-  */
-  ctx.textAlign = "left";
-  ctx.direction = "ltr";
-  ctx.font = "700 22px Rubik, Arial";
-
-  if (prefs.rightEcg) {
-    ctx.fillStyle = "#d92323";
-    ctx.fillText("R", x + 8, y + 26);
-
-    ctx.fillStyle = "#111";
-    ctx.fillText(label, x + 24, y + 26);
-  } else {
-    ctx.fillStyle = "#111";
-    ctx.fillText(label, x + 8, y + 26);
-  }
-  ctx.strokeStyle = "rgba(0, 0, 0, 0.16)";
-  ctx.lineWidth = 1;
-
   ctx.beginPath();
-  ctx.moveTo(x, baseline);
-  ctx.lineTo(x + width, baseline);
-  ctx.stroke();
-
+  ctx.rect(x, y, width, height);
+  ctx.clip();
+  ctx.fillStyle = "#111";
+  ctx.textAlign = "left";
+  ctx.direction = "ltr";
+  ctx.font = "700 22px Rubik, Arial";
+  ctx.fillText(label, x + 8, y + 26);
   ctx.beginPath();
   ctx.strokeStyle = "#171717";
   ctx.lineWidth = 2.2;
-
   for (let px = 0; px < width; px++) {
-    let localPx = px;
-
-    if (profile.irregularity) {
-      localPx += Math.sin(px * 0.018) * pixelsPerBeat * profile.irregularity;
-    }
-
-    const t = (((localPx % pixelsPerBeat) + pixelsPerBeat) % pixelsPerBeat) / pixelsPerBeat;
-
-    let wave = baseEcgWave(t, profile, label);
-
-    if (profile.fibrillation) {
-      wave += afibBaseline(px);
-    }
-
-    const isPVCZone = profile.pvc && px > width * 0.42 && px < width * 0.55;
-
-    if (isPVCZone) {
-      wave = pvcWave(t);
-    }
-
-    wave += randomNoise(px + y, noiseLevel);
-    wave *= modifier.amp;
-
-    if (modifier.invert) {
-      wave *= -1;
-    }
-
-    const drawX = x + px;
-    const drawY = baseline - wave * amplitude;
-
-    if (px === 0) {
-      ctx.moveTo(drawX, drawY);
-    } else {
-      ctx.lineTo(drawX, drawY);
-    }
+    const drawY = baseline - signal.sample(label, startMs + px * msPerPixel) * pixelsPerMv;
+    if (px === 0) ctx.moveTo(x, drawY);
+    else ctx.lineTo(x + px, drawY);
   }
-
   ctx.stroke();
   ctx.restore();
 }
@@ -780,57 +563,23 @@ function drawAllLeads(shouldReadUI = true) {
     savePrefs();
   }
 
-  let heartRate = Number(prefs.heartRate);
-  const rhythm = prefs.rhythm;
-  const profile = getProfile(rhythm);
-  const noiseLevel = Number(prefs.noiseLevel);
-
-  // Keep forcedRate only when the user did not manually change HR from the default.
-  if (profile.forcedRate && Number(prefs.heartRate) === DEFAULT_PREFS.heartRate) {
-    heartRate = profile.forcedRate;
-  }
-
+  const signal = createCurrentSignal();
   window.ECG.drawGrid(ctx, canvas, { opacity: prefs.gridOpacity / 100 });
-
-  drawCalibrationPulse(1450, 65);
+  drawCalibrationPulse(1450, 114);
 
   const marginX = 55;
-  const marginY = 68;
-
+  const marginY = 132;
   const leadWidth = 370;
-  const leadHeight = 210;
+  const leadHeight = 200;
+  const msPerPixel = 1000 / (window.ECG.calibration.speed * 10);
 
   window.ECG.leads.forEach((lead, index) => {
     const col = index % 4;
     const row = Math.floor(index / 4);
-
-    const x = marginX + col * leadWidth;
-    const y = marginY + row * leadHeight;
-
-    drawLead(
-      lead,
-      x,
-      y,
-      leadWidth - 28,
-      leadHeight - 34,
-      heartRate,
-      rhythm,
-      noiseLevel,
-      { signalHeight: prefs.signalHeight }
-    );
+    drawLead(lead, marginX + col * leadWidth, marginY + row * leadHeight,
+      leadWidth - 28, leadHeight - 34, signal, col * leadWidth * msPerPixel);
   });
-
-  drawLead(
-    "II",
-    marginX,
-    770,
-    1460,
-    170,
-    heartRate,
-    rhythm,
-    noiseLevel,
-    { signalHeight: prefs.signalHeight }
-  );
+  drawLead("II", marginX, 770, 1460, 170, signal);
 
   drawWatermark();
 }
@@ -982,9 +731,7 @@ safeAddEvent(controls.manualOverlay, "click", function (event) {
 controls.recommendedHrBtn.addEventListener("click", function () {
   const selectedRhythm = controls.rhythm.value;
 
-  const recommendedRate =
-    RHYTHM_DEFAULT_HR[selectedRhythm] ||
-    DEFAULT_PREFS.heartRate;
+  const recommendedRate = getProfile(selectedRhythm).defaults.rate;
 
   controls.heartRate.value = recommendedRate;
 
@@ -1030,16 +777,14 @@ controls.fitPageScaleBtn.addEventListener("click", function () {
 
 [
   controls.heartRate,
-  controls.rhythm,
   controls.noiseLevel,
-  controls.rightEcgToggle
 ].forEach(function (input) {
   input.addEventListener("input", liveUpdateSettings);
   input.addEventListener("change", liveUpdateSettings);
 });
 
 [
-  controls.drawerBeatSpacingSlider,
+  controls.drawerPrSlider,
   controls.drawerPHeightSlider,
   controls.drawerQDepthSlider,
   controls.drawerRHeightSlider,
@@ -1054,6 +799,16 @@ controls.fitPageScaleBtn.addEventListener("click", function () {
   });
 });
 
+controls.rhythm.addEventListener("change", () => {
+  prefs.rhythm = controls.rhythm.value;
+  resetWaveformPrefs();
+});
+
+window.addEventListener("beforeprint", () => {
+  readPrefsFromUI();
+  document.getElementById("printPaper").innerHTML = window.ECG.printSheet(createCurrentSignal(), prefs.gridOpacity / 100);
+});
+
 controls.drawerResetWaveformBtn.addEventListener("click", function () {
   resetWaveformPrefs();
   updateDrawerLabels();
@@ -1065,6 +820,20 @@ controls.drawerResetWaveformBtn.addEventListener("click", function () {
 /* #region 10 - App Init */
 
 if (assertRequiredElements()) {
+  for (const [id, profile] of Object.entries(window.ECG.rhythmProfiles)) {
+    let group = Array.from(controls.rhythm.children).find(element => element.label === profile.group);
+    if (!group) {
+      group = document.createElement("optgroup");
+      group.label = profile.group;
+      controls.rhythm.append(group);
+    }
+    group.append(new Option(profile.label, id));
+  }
+  for (const input of document.querySelectorAll('input[type="range"]')) {
+    const key = waveFields[input.id];
+    const defaultValue = key ? desktopDefault(key) : input === controls.signalHeightSlider ? 100 : undefined;
+    window.ECG.glassRange.attach(input, { defaultValue });
+  }
   loadPrefs();
   applyPrefsToUI();
   drawAllLeads(false);

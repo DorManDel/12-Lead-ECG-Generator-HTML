@@ -1,114 +1,57 @@
-/* ============================================================
-   ECG RHYTHM PROFILES
-   Educational visual presets only. Not medical diagnosis.
-============================================================ */
-
+/* Synthetic teaching examples. Rates and shape modifiers are editable model inputs. */
 window.ECG = window.ECG || {};
 
-window.ECG.rhythmProfiles = {
-  normal: {
-    label: "Normal Sinus Rhythm",
-    pHeight: 0.15,
-    qDepth: -0.24,
-    rHeight: 1.20,
-    sDepth: -0.35,
-    qrsWidth: 0.008,
-    tHeight: 0.35,
-    tWidth: 0.060,
-    irregularity: 0,
-    fibrillation: false,
-    pvc: false
-  },
-
-  brady: {
-    label: "Sinus Bradycardia",
-    forcedRate: 45,
-    pHeight: 0.15,
-    qDepth: -0.24,
-    rHeight: 1.20,
-    sDepth: -0.35,
-    qrsWidth: 0.008,
-    tHeight: 0.35,
-    tWidth: 0.060,
-    irregularity: 0,
-    fibrillation: false,
-    pvc: false
-  },
-
-  tachy: {
-    label: "Sinus Tachycardia",
-    forcedRate: 135,
-    pHeight: 0.13,
-    qDepth: -0.22,
-    rHeight: 1.12,
-    sDepth: -0.32,
-    qrsWidth: 0.008,
-    tHeight: 0.30,
-    tWidth: 0.050,
-    irregularity: 0,
-    fibrillation: false,
-    pvc: false
-  },
-
-  afib: {
-    label: "Atrial Fibrillation",
-    pHeight: 0.00,
-    qDepth: -0.20,
-    rHeight: 1.08,
-    sDepth: -0.30,
-    qrsWidth: 0.008,
-    tHeight: 0.22,
-    tWidth: 0.055,
-    irregularity: 0.35,
-    fibrillation: true,
-    pvc: false
-  },
-
-  pvc: {
-    label: "PVC",
-    pHeight: 0.12,
-    qDepth: -0.22,
-    rHeight: 1.08,
-    sDepth: -0.32,
-    qrsWidth: 0.008,
-    tHeight: 0.30,
-    tWidth: 0.060,
-    irregularity: 0,
-    fibrillation: false,
-    pvc: true
-  },
-
-  hyperkalemia: {
-    label: "Hyperkalemia Look",
-    pHeight: 0.05,
-    qDepth: -0.18,
-    rHeight: 1.00,
-    sDepth: -0.30,
-    qrsWidth: 0.010,
-    tHeight: 0.82,
-    tWidth: 0.035,
-    irregularity: 0,
-    fibrillation: false,
-    pvc: false
-  },
-
-  stemiAnterior: {
-    label: "Anterior STEMI Look",
-    pHeight: 0.13,
-    qDepth: -0.22,
-    rHeight: 1.15,
-    sDepth: -0.33,
-    qrsWidth: 0.008,
-    tHeight: 0.38,
-    tWidth: 0.060,
-    irregularity: 0,
-    fibrillation: false,
-    pvc: false,
-    stElevation: {
-      V1: 0.12,
-      V2: 0.25,
-      V3: 0.26,
-      V4: 0.15
+{
+  const groups = {
+    "Sinus": {
+      normal: ["Normal sinus rhythm", 75, "sinus", "Regular ventricular timing with one P wave before each QRS."],
+      brady: ["Sinus bradycardia", 45, "sinus", "Sinus morphology with a longer interval between beats."],
+      tachy: ["Sinus tachycardia", 120, "sinus", "Sinus morphology with a shorter interval between beats.", { pr: 140 }],
+      sinusArrhythmia: ["Sinus arrhythmia", 75, "respiratory", "The intervals drift with a repeating respiratory cycle."]
+    },
+    "Atrial and junctional": {
+      afib: ["Atrial fibrillation", 95, "irregular", "Irregular ventricular intervals over low-amplitude atrial activity, with no discrete P waves."],
+      flutter: ["Atrial flutter (3:1)", 100, "flutter", "Regular atrial flutter waves with one ventricular beat per three atrial cycles."],
+      pac: ["Premature atrial complex (PAC)", 75, "pac", "An early atrial beat with a different P shape and a narrow QRS."],
+      svt: ["SVT (AVNRT-like)", 175, "junctional", "A regular fast narrow-complex example with atrial deflection near the QRS."],
+      junctional: ["Junctional rhythm", 50, "junctional", "An escape example with a small retrograde atrial deflection after the QRS."]
+    },
+    "AV conduction": {
+      av1: ["First-degree AV block", 70, "sinus", "Every P wave conducts with an extended PR interval.", { pr: 240 }],
+      mobitz1: ["Second-degree AV block (Mobitz I)", 75, "wenckebach", "The PR interval lengthens across conducted beats before a dropped QRS."],
+      mobitz2: ["Second-degree AV block (Mobitz II)", 75, "mobitz", "Conducted beats have a fixed PR interval and a periodic P wave has no QRS."],
+      av3: ["Third-degree AV block", 40, "dissociated", "Atrial and escape ventricular events are generated on separate clocks."]
+    },
+    "Intraventricular conduction": {
+      rbbb: ["Right bundle branch block", 75, "sinus", "Widened QRS with a late right-precordial R′ and broad lateral S.", { qrs: 140 }],
+      lbbb: ["Left bundle branch block", 75, "sinus", "Widened QRS with broad lateral R waves and discordant repolarization.", { qrs: 150 }],
+      wpw: ["WPW (pre-excitation pattern)", 75, "sinus", "Short PR with a slurred initial ventricular deflection.", { pr: 105, qrs: 130 }]
+    },
+    "Ventricular": {
+      pvc: ["Premature ventricular complex (PVC)", 75, "pvc", "An early wide ventricular beat followed by a compensatory pause."],
+      bigeminy: ["Ventricular bigeminy", 75, "bigeminy", "A premature ventricular beat follows each sinus beat in this example."],
+      trigeminy: ["Ventricular trigeminy", 75, "trigeminy", "A premature ventricular beat follows every two sinus beats."],
+      vt: ["Monomorphic ventricular tachycardia", 175, "ventricular", "A fast, regular sequence of wide ventricular complexes.", { qrs: 155 }],
+      torsades: ["Torsades de pointes", 210, "ventricular", "Wide complexes change amplitude and polarity over several beats.", { qrs: 150 }],
+      vf: ["Ventricular fibrillation", null, "vf", "Continuous irregular ventricular activity with no organized QRS complexes."],
+      asystole: ["Asystole", null, "flat", "No organized electrical waveform. The artifact control can add interference to the baseline."]
+    },
+    "ST and repolarization": {
+      stemiAnterior: ["Anterior ST elevation pattern", 80, "sinus", "Illustrative anterior ST elevation centered on V1–V4."],
+      stemiInferior: ["Inferior ST elevation pattern", 75, "sinus", "Illustrative inferior ST elevation in II, III and aVF."],
+      stemiLateral: ["Lateral ST elevation pattern", 75, "sinus", "Illustrative lateral ST elevation in I, aVL and V5–V6."],
+      stemiPosterior: ["Posterior injury pattern", 75, "sinus", "Illustrative reciprocal ST depression and tall R waves in V1–V3."],
+      hyperkalemia: ["Hyperkalemia pattern", 75, "sinus", "Narrow, peaked T waves with reduced P amplitude in this example.", { qrs: 110, p: 40, tw: 185, twidth: 55 }],
+      hypokalemia: ["Hypokalemia pattern", 75, "sinus", "Flattened T waves and a more prominent U wave in this example.", { tw: 35 }],
+      pericarditis: ["Pericarditis pattern", 85, "sinus", "Diffuse modeled ST elevation with PR depression and reciprocal changes in aVR."]
     }
-  }
-};
+  };
+
+  window.ECG.rhythmProfiles = Object.fromEntries(Object.entries(groups).flatMap(([group, profiles]) =>
+    Object.entries(profiles).map(([id, [label, rate, pattern, description, overrides]]) => {
+      const defaults = { rate: rate ?? 75, pr: 160, p: 100, q: 100, r: 100, s: 100,
+        tw: 100, qrs: 90, twidth: 120, noiseAmount: 0, ...overrides };
+      return [id, { label, group, rate, pattern, description, defaults }];
+    })
+  ));
+}

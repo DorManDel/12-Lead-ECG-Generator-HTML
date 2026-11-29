@@ -1,0 +1,86 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const test = require("node:test");
+
+const context = vm.createContext({ window: {} });
+for (const file of ["data/rhythm-profiles.js", "js/ecg-leads.js", "js/ecg-rhythms.js",
+  "js/ecg-wave.js", "js/ecg-renderer.js", "js/ecg-print.js"]) {
+  vm.runInContext(fs.readFileSync(path.join(__dirname, "..", file), "utf8"), context, { filename: file });
+}
+const ECG = context.window.ECG;
+const create = (preset, state = {}) => ECG.createSignal({ preset, ...state });
+const nearly = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} != ${expected}`);
+
+test("sinus RR and PR are absolute time measurements", () => {
+  for (const rate of [30, 75, 120, 220]) {
+    const { timeline } = create("normal", { rate, pr: 165 });
+    nearly(timeline.ventricular[2].time - timeline.ventricular[1].time, 60000 / rate);
+    nearly(timeline.ventricular[2].time - timeline.atrial[2].time, 165);
+  }
+  const { timeline } = create("av1");
+  nearly(timeline.ventricular[0].time - timeline.atrial[0].time, 240);
+});
+
+test("P, Q, PR, heart rate and both width controls independently change the trace", () => {
+  const baseline = create("normal");
+  for (const [key, value] of Object.entries({ p: 0, q: 0, pr: 220, rate: 100, qrs: 140, twidth: 65 })) {
+    const changed = create("normal", { [key]: value });
+    const differ = Array.from({ length: 1200 }, (_, time) => changed.sample("II", time) - baseline.sample("II", time));
+    assert.ok(differ.some(delta => Math.abs(delta) > .02), key);
+  }
+});
+
+test("irregular and ectopic presets use deterministic event timing", () => {
+  const first = create("afib", { seed: 888 });
+  const second = create("afib", { seed: 888 });
+  assert.deepEqual(first.timeline, second.timeline);
+  assert.notDeepEqual(first.timeline, create("afib", { seed: 999 }).timeline);
+  assert.equal(first.timeline.atrial.length, 0);
+  const { ventricular } = create("pvc").timeline;
+  const index = ventricular.findIndex(event => event.kind === "pvc");
+  assert.ok(ventricular[index].time - ventricular[index - 1].time < 800);
+  nearly(ventricular[index + 1].time - ventricular[index - 1].time, 1600);
+});
+
+test("AV block variants and ventricular arrest have distinct event rules", () => {
+  const wenckebach = create("mobitz1").timeline;
+  for (let index = 0; index < 3; index++) {
+    nearly(wenckebach.ventricular[index].time - wenckebach.atrial[index].time, 160 + index * 36);
+  }
+  assert.ok(wenckebach.ventricular[3].time - wenckebach.atrial[3].time > 800);
+  const dropped = create("mobitz2").timeline;
+  nearly(dropped.ventricular[1].time - dropped.atrial[1].time, 160);
+  nearly(dropped.ventricular[2].time - dropped.atrial[3].time, 160);
+  const dissociated = create("av3").timeline;
+  nearly(dissociated.ventricular[1].time - dissociated.ventricular[0].time, 1500);
+  nearly(dissociated.atrial[1].time - dissociated.atrial[0].time, 760);
+  assert.equal(create("vf").timeline.ventricular.length, 0);
+  assert.equal(create("asystole").sample("II", 780), 0);
+});
+
+test("all 30 presets produce finite samples and honor the limb-lead equations", () => {
+  const modes = Object.keys(ECG.rhythmProfiles);
+  assert.equal(modes.length, 30);
+  for (const preset of modes) {
+    const { sample } = create(preset, { noiseType: "mains", noiseAmount: 70 });
+    for (let time = 0; time < 8000; time += 17) {
+      const leadI = sample("I", time);
+      const leadII = sample("II", time);
+      nearly(sample("III", time), leadII - leadI);
+      nearly(sample("aVR", time), -(leadI + leadII) / 2);
+      nearly(sample("aVL", time), leadI - leadII / 2);
+      nearly(sample("aVF", time), leadII - leadI / 2);
+      assert.ok(ECG.leads.every(lead => Number.isFinite(sample(lead, time))), preset);
+    }
+  }
+});
+
+test("calibration is 5 mm wide and 10 mm high on the 1:1 print SVG", () => {
+  const strip = ECG.printSheet(create("normal"));
+  assert.match(strip, /width="267mm" height="158mm" viewBox="0 0 267 158"/);
+  assert.match(strip, /data-calibration d="M206 15h2v-10h5v10h2"/);
+  assert.equal([...strip.matchAll(/data-trace=/g)].length, 13);
+  assert.doesNotMatch(strip, /NaN|Infinity/);
+});

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="he" dir="rtl">
+<html lang="en" dir="ltr">
 
 <head>
   <meta charset="UTF-8" />
@@ -36,6 +36,13 @@
   <!-- <link rel="stylesheet" href="style.css" /> -->
   <!-- Temporary Clean CSS -->
   <link rel="stylesheet" href="style.clean.css" />
+  <link rel="stylesheet" href="style.theme.css" />
+  <script>
+    if (new URLSearchParams(location.search).get("view") !== "desktop" &&
+        matchMedia("(max-width: 650px), (max-width: 1100px) and (max-height: 600px) and (pointer: coarse)").matches) {
+      location.replace(new URL("mobile/", location.href));
+    }
+  </script>
 </head>
 
 <body>
@@ -77,10 +84,10 @@
 
         <!-- Manual button -->
         <button id="manualBtn" type="button" class="header-btn manual-header-btn" title="How to use">
-          <img class="btn-svg-icon" src="assets/icons/manual.svg" alt="📖" aria-hidden="true" />
+          <img class="btn-svg-icon" src="assets/icons/help.svg" alt="" aria-hidden="true" />
         </button>
 
-        <!-- Print button is intentionally last, to be furthest right in RTL layout -->
+        <a class="header-btn" href="mobile/">Mobile preview</a>
         <button id="printBtn" type="button" class="header-btn print-header-btn">
           <img class="btn-svg-icon" src="assets/icons/print.svg" alt="" aria-hidden="true" />
           <span class="btn-text">Print / PDF</span>
@@ -111,7 +118,7 @@
               </div>
 
               <!-- Field title -->
-              <span class="field-title">קצב לב:</span>
+              <span class="field-title">Heart rate</span>
 
               <!-- Input row -->
               <div class="hr-input-row">
@@ -121,7 +128,7 @@
                   </button>
                 </div>
 
-                <input id="heartRate" type="number" min="20" max="220" value="75" />
+                <input id="heartRate" type="number" min="30" max="220" value="75" aria-label="Heart rate in BPM" />
 
               </div>
 
@@ -138,17 +145,9 @@
                 <span class="tip-label hidden-helper">Hover for Tips &amp; How to use</span>
               </div>
 
-              <span class="field-title">הפרעת קצב:</span>
+              <span class="field-title">Rhythm</span>
 
-              <select id="rhythm">
-                <option value="normal">Normal Sinus Rhythm</option>
-                <option value="brady">Sinus Bradycardia</option>
-                <option value="tachy">Sinus Tachycardia</option>
-                <option value="afib">Atrial Fibrillation</option>
-                <option value="pvc">PVC</option>
-                <option value="hyperkalemia">Hyperkalemia Look</option>
-                <option value="stemiAnterior">Anterior STEMI Look</option>
-              </select>
+              <select id="rhythm"></select>
               <small class="control-note invisible-note">.</small>
             </label>
 
@@ -158,7 +157,7 @@
                 <span class="tip-label hidden-helper">Hover for Tips &amp; How to use</span>
               </div>
 
-              <span class="field-title">רעש:</span>
+              <span class="field-title">Noise</span>
 
               <select id="noiseLevel">
                 <option value="0">Clean</option>
@@ -175,9 +174,9 @@
                 <span class="tip-label hidden-helper">Hover for Tips &amp; How to use</span>
               </div>
 
-              <span class="field-title">Right ECG:</span>
+              <span class="field-title">Right-sided ECG (unavailable)</span>
 
-              <input id="rightEcgToggle" type="checkbox" />
+              <input type="checkbox" disabled />
 
               <small class="control-note invisible-note">.</small>
 
@@ -191,12 +190,12 @@
 
               <span class="field-title">
                 Signal height:
-                <strong id="signalHeightValue">45</strong>
+                <strong id="signalHeightValue">100%</strong>
               </span>
 
-              <input id="signalHeightSlider" type="range" min="10" max="130" value="45" />
+              <input id="signalHeightSlider" type="range" min="10" max="130" value="100" />
 
-              <small class="control-note default-note">Default - 45</small>
+              <small class="control-note default-note">Default: 100%</small>
 
             </label>
           </div>
@@ -286,10 +285,10 @@
           <label class="drawer-slider">
             <span class="drawer-label">
               <img class="drawer-label-icon" src="assets/icons/wave/beat-spacing.svg" alt="" aria-hidden="true" />
-              <span>Beat spacing:</span>
-              <strong id="drawerBeatSpacingValue">75%</strong>
+              <span>PR interval:</span>
+              <strong id="drawerPrValue">160 ms</strong>
             </span>
-            <input id="drawerBeatSpacingSlider" type="range" min="10" max="200" value="75" />
+            <input id="drawerPrSlider" type="range" min="80" max="310" value="160" />
           </label>
         </section>
 
@@ -395,7 +394,7 @@
 
         <section class="manual-section">
           <h3 class="manual-section-title">
-            <img src="assets/icons/manual.svg" alt="" aria-hidden="true" />
+            <img src="assets/icons/help.svg" alt="" aria-hidden="true" />
             Quick Start
           </h3>
           <p>
@@ -413,8 +412,8 @@
           <p><strong>Recommended:</strong> restores the default HR for the selected rhythm.</p>
           <p><strong>Rhythm:</strong> changes the ECG pattern.</p>
           <p><strong>Noise:</strong> adds visual signal noise.</p>
-          <p><strong>Right ECG:</strong> adds R-prefix labels for right-sided ECG.</p>
-          <p><strong>Signal height:</strong> changes ECG amplitude.</p>
+
+          <p><strong>Signal height:</strong> changes the on-screen amplitude. The print gain stays at 10 mm/mV.</p>
         </section>
 
         <section class="manual-section">
@@ -433,7 +432,7 @@
             ECG Controls
           </h3>
           <p>
-            Tune beat spacing, wave heights, and wave widths for visual testing.
+            Tune the PR interval, wave heights, and wave widths.
           </p>
         </section>
 
@@ -462,6 +461,8 @@
   <script src="js/ecg-renderer.js"></script>
   <script src="js/ecg-print.js"></script>
 
+  <div id="printPaper" class="print-paper"></div>
+  <script src="js/ecg-controls.js"></script>
   <script src="script.js"></script>
 
 </body>

@@ -10,19 +10,17 @@ window.ECG.leads = [
   "III", "aVF", "V3", "V6"
 ];
 
-window.ECG.leadModifiers = {
-  I:   { amp: 0.85, invert: false },
-  II:  { amp: 1.00, invert: false },
-  III: { amp: 0.70, invert: false },
-
-  aVR: { amp: 0.70, invert: true },
-  aVL: { amp: 0.55, invert: false },
-  aVF: { amp: 0.75, invert: false },
-
-  V1:  { amp: 0.55, invert: true },
-  V2:  { amp: 0.78, invert: false },
-  V3:  { amp: 0.95, invert: false },
-  V4:  { amp: 1.10, invert: false },
-  V5:  { amp: 1.00, invert: false },
-  V6:  { amp: 0.85, invert: false }
+/* Independent component axes. The limb leads are derived from I and II. */
+window.ECG.leadShape = {
+  I:   [0.70, 0.68, 0.74, 0.70, 0.68],
+  II:  [1.00, 1.00, 1.00, 1.00, 1.00],
+  V1:  [-0.28, 0.03, 0.20, 1.65, -0.30],
+  V2:  [0.38, 0.12, 0.37, 1.65, 0.38],
+  V3:  [0.56, 0.35, 0.71, 1.28, 0.82],
+  V4:  [0.78, 0.55, 1.06, 0.84, 1.15],
+  V5:  [0.81, 0.77, 1.15, 0.43, 1.10],
+  V6:  [0.76, 0.76, 0.95, 0.27, 0.95]
+};
+window.ECG.limbLeadMix = {
+  III: [-1, 1], aVR: [-0.5, -0.5], aVL: [1, -0.5], aVF: [-0.5, 1]
 };
