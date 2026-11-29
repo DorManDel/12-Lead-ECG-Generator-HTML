@@ -42,11 +42,29 @@
       }).join("")}</g></svg>`;
   }
 
+  // A compact, theme-aware indicator for the active Height/Width control.
+  // Keep the full outline for context, but label only the selected wave.
+  function waveIndicator(key) {
+    const highlight = related[key] ?? key;
+    const complex = highlight === "qrs";
+    if (!complex && !parts.some(([id]) => id === highlight)) return "";
+    const activeLabel = complex ? "QRS" : parts.find(([id]) => id === highlight)[1];
+    return `<svg class="ecg-wave-indicator" viewBox="0 0 240 86" role="img" aria-label="${activeLabel} waveform component">
+      <g font-family="system-ui,sans-serif" font-size="13" font-weight="800" text-anchor="middle">
+      <path d="M10 53H22M62 53H84M143 53H160M218 53H230" fill="none" stroke="var(--studio-muted)" stroke-opacity=".4" stroke-width="1.5"/>
+      ${parts.map(([id, label, x, y, path]) => {
+        const active = highlight === id || (complex && ["q", "r", "s"].includes(id));
+        return `<path data-wave="${id}" d="${path}" fill="none" stroke="${active ? "var(--studio-accent)" : "var(--studio-muted)"}" stroke-opacity="${active ? 1 : .28}" stroke-width="${active ? 4 : 1.5}" stroke-linecap="round" stroke-linejoin="round"/>${active && !complex ? `<text x="${x}" y="${y}" fill="var(--studio-accent)">${label}</text>` : ""}`;
+      }).join("")}
+      ${complex ? '<path d="M84 8V4H143V8" stroke="var(--studio-accent)" stroke-width="1.5" fill="none"/><text x="113.5" y="83" fill="var(--studio-accent)">QRS</text>' : ""}
+      </g></svg>`;
+  }
+
   function presetHint(profile) {
     return profile.rate === null
       ? "This preset has no organized BPM setting."
       : "Recommended simulator setting: " + profile.defaults.rate + " BPM.";
   }
 
-  ECG.education = { waveTips, waveDiagram, presetHint };
+  ECG.education = { waveTips, waveDiagram, waveIndicator, presetHint };
 })();

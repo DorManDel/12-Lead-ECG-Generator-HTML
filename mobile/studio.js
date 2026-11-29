@@ -218,13 +218,20 @@ function controlRow(key) {
     <button type="button" data-step="${key}" data-delta="1" aria-label="Increase ${label}"${disabled}>+</button></div></div>`;
 }
 
-function updateWaveReference(key = "all") {
+function updateWaveReference(key) {
   const target = $("waveIndicator");
-  const selected = Object.hasOwn(ECG.education.waveTips, key) ? key : "all";
+  const supported = activeGroup === "height" || activeGroup === "width";
+  const keys = supported ? groups[activeGroup][3].filter(isAvailable) : [];
+  const selected = keys.includes(key) ? key : keys[0] ?? "";
+  target.hidden = !selected;
+  if (!selected) {
+    waveReference = "";
+    target.innerHTML = "";
+    return;
+  }
   if (waveReference === selected && target.childElementCount) return;
   waveReference = selected;
-  const label = selected === "all" ? "PQRST reference" : controlLabel(selected);
-  target.innerHTML = `<span>${label} · schematic</span>${ECG.education.waveDiagram(selected)}`;
+  target.innerHTML = `<span>${controlLabel(selected)}</span>${ECG.education.waveIndicator(selected)}`;
 }
 
 function drawControls() {

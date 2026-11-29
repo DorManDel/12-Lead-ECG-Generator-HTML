@@ -6,7 +6,7 @@ const test = require("node:test");
 
 const context = vm.createContext({ window: {} });
 for (const file of ["data/rhythm-profiles.js", "js/ecg-leads.js", "js/ecg-rhythms.js",
-  "js/ecg-wave.js", "js/ecg-renderer.js", "js/ecg-viewport.js", "js/ecg-print.js"]) {
+  "js/ecg-wave.js", "js/ecg-renderer.js", "js/ecg-viewport.js", "js/ecg-print.js", "js/ecg-education.js"]) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, "..", file), "utf8"), context, { filename: file });
 }
 const ECG = context.window.ECG;
@@ -186,4 +186,16 @@ test("each artifact responds to strength and clean stays clean", () => {
     assert.ok(times.every(time => muted.sample("II", time) === clean.sample("II", time)), effect);
     assert.ok(times.some(time => Math.abs(loud.sample("II", time) - muted.sample("II", time)) > .05), effect);
   }
+});
+
+
+test("compact waveform indicators label only the active component and have no opaque backdrop", () => {
+  for (const [key, label] of Object.entries({p:"P",q:"Q",r:"R",s:"S",tw:"T",pwidth:"P",qwidth:"Q",rwidth:"R",swidth:"S",twidth:"T",qrs:"QRS"})) {
+    const svg = ECG.education.waveIndicator(key);
+    assert.deepEqual(Array.from(svg.matchAll(/<text[^>]*>([^<]+)<\/text>/g), match => match[1]), [label], key);
+    assert.doesNotMatch(svg, /<rect/);
+    assert.equal(Array.from(svg.matchAll(/data-wave=/g)).length, 5);
+  }
+  for (const key of ["rate","pr","atrialRate","noiseAmount"]) assert.equal(ECG.education.waveIndicator(key), "");
+  assert.equal(Array.from(ECG.education.waveDiagram("all").matchAll(/<text[^>]*>([^<]+)<\/text>/g)).length,5);
 });
