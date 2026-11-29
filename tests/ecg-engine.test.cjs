@@ -6,7 +6,7 @@ const test = require("node:test");
 
 const context = vm.createContext({ window: {} });
 for (const file of ["data/rhythm-profiles.js", "js/ecg-leads.js", "js/ecg-rhythms.js",
-  "js/ecg-wave.js", "js/ecg-renderer.js", "js/ecg-viewport.js", "js/ecg-print.js", "js/ecg-education.js"]) {
+  "js/ecg-math.js", "js/ecg-artifacts.js", "js/ecg-wave.js", "js/ecg-inspection.js", "js/ecg-renderer.js", "js/ecg-viewport.js", "js/ecg-print.js", "js/ecg-education.js"]) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, "..", file), "utf8"), context, { filename: file });
 }
 const ECG = context.window.ECG;
@@ -233,4 +233,19 @@ test("printed author signature is embedded higher in the paper and translucent",
   const print = ECG.printSheet(create("normal"));
   assert.match(print, /<text x="263" y="145" text-anchor="end"[^>]*\s+font-size="5\.5"[^>]*opacity="\.48"[^>]*data-signature>Made by Dor Mandel<\/text>/);
   assert.match(print, /data-calibration d="M4 36.10h2v-10h5v10h2"/);
+});
+
+
+test("shared ECG1 session schema round trips all presets and matches control availability", () => {
+  const context = vm.createContext({window:{ECG}, btoa: value => Buffer.from(value,"latin1").toString("base64"), atob: value => Buffer.from(value,"base64").toString("latin1")});
+  vm.runInContext(fs.readFileSync(path.join(__dirname,"..","js/ecg-session.js"),"utf8"),context);
+  const session = ECG.session;
+  for(const [preset,profile] of Object.entries(ECG.rhythmProfiles)){
+    const state={preset,...profile.defaults,rate:170,noiseType:"mains60",noiseAmount:35,seed:4242};
+    const restored=session.decode(session.encode(state));
+    for(const key of Object.keys(state))assert.equal(restored[key],state[key],preset+" "+key);
+  }
+  assert.equal(session.available({preset:"afib",noiseType:"clean"},"p"),false);
+  assert.equal(session.available({preset:"av3",noiseType:"clean"},"atrialRate"),true);
+  assert.throws(()=>session.decode("invalid"));
 });

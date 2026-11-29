@@ -37,9 +37,12 @@
   <!-- Temporary Clean CSS -->
   <link rel="stylesheet" href="style.clean.css" />
   <link rel="stylesheet" href="style.theme.css" />
+  <link rel="stylesheet" href="style.desktop-extras.css?v=studio-v1-desktop-2" />
   <script>
-    if (new URLSearchParams(location.search).get("view") !== "desktop") {
-      location.replace(new URL("mobile/", location.href));
+    const requestedView = new URLSearchParams(location.search).get("view");
+    const mobileDevice = matchMedia("(pointer: coarse) and (hover: none)").matches;
+    if (requestedView === "mobile" || (requestedView !== "desktop" && mobileDevice)) {
+      location.replace(new URL("mobile/?view=mobile", location.href));
     }
   </script>
 </head>
@@ -86,14 +89,12 @@
           <img class="btn-svg-icon" src="assets/icons/help.svg" alt="" aria-hidden="true" />
         </button>
 
-        <a class="header-btn mobile-preview-btn" href="mobile/?view=preview" aria-label="Mobile preview" title="Open mobile layout">
-          <svg class="btn-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 5h3m-2 13.5h1" stroke-linecap="round"/></svg>
-          <span class="btn-text">Mobile preview</span>
-        </a>
+        <button id="desktopFullscreen" type="button" class="header-btn desktop-icon-action" title="Full screen" aria-label="Full screen" aria-pressed="false"><svg class="btn-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path data-fullscreen-path d="M8 3H3v5m13-5h5v5M3 16v5h5m13 0h5v-5"/></svg></button>
+        <button id="desktopShare" type="button" class="header-btn desktop-icon-action" title="Share preset" aria-label="Share preset"><svg class="btn-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/></svg></button>
         <button id="printBtn" type="button" class="header-btn print-header-btn">
           <img class="btn-svg-icon" src="assets/icons/print.svg" alt="" aria-hidden="true" />
           <span class="btn-text">Print / PDF</span>
-          <img class="btn-svg-icon" src="assets/icons/document.svg" alt="" aria-hidden="true" />
+
         </button>
       </div>
 
@@ -161,12 +162,12 @@
 
               <span class="field-title">Noise</span>
 
-              <select id="noiseLevel">
-                <option value="0">Clean</option>
-                <option value="0.015">Low</option>
-                <option value="0.035">Medium</option>
-                <option value="0.06">High</option>
+              <select id="noiseType">
+                <option value="clean">Clean</option><option value="baseline">Baseline wander</option>
+                <option value="muscle">Muscle tremor</option><option value="mains">50 Hz interference</option>
+                <option value="mains60">60 Hz interference</option><option value="motion">Motion artifact</option>
               </select>
+              <input id="noiseLevel" type="range" min="0" max="100" step="5" value="0" aria-label="Noise strength percent" />
               <small class="control-note invisible-note">.</small>
             </label>
 
@@ -207,16 +208,14 @@
 
 
       <!-- ECG CANVAS -->
+      <div class="desktop-paper-tools"><label>Lead <select id="desktopLead" aria-label="Lead to display"></select></label><small>Print / PDF · 12 leads</small></div>
       <section class="paper-shell" aria-label="ECG print preview">
         <div class="ecg-center-wrapper">
           <canvas id="ecgCanvas" width="1600" height="1000"></canvas>
         </div>
       </section>
 
-      <!-- PAGE FOOTER / CREDITS -->
-      <footer class="page-footer">
-        <span class="credits">- made by Dor Mandel -</span>
-      </footer>
+
 
     </main>
   </div>
@@ -280,9 +279,11 @@
       </header>
 
       <div class="drawer-body">
+        <div id="desktopWaveIndicator" class="desktop-wave-indicator" hidden></div>
 
         <section class="drawer-section">
           <h3>Timing</h3>
+          <label class="drawer-slider" data-ecg-tip="atrialRate"><span class="drawer-label"><span>Atrial rate:</span><strong id="extra-atrialRate-value">80 BPM</strong></span><input type="range" id="extra-atrialRate" data-session-field="atrialRate" min="1" max="300" step="1" value="80"></label>
 
           <label class="drawer-slider" data-ecg-tip="pr">
             <span class="drawer-label">
@@ -290,7 +291,7 @@
               <span>PR interval:</span>
               <strong id="drawerPrValue">160 ms</strong>
             </span>
-            <input id="drawerPrSlider" type="range" min="80" max="310" value="160" />
+            <input id="drawerPrSlider" type="range" min="60" max="500" step="1" value="160" />
           </label>
         </section>
 
@@ -303,7 +304,7 @@
               <span>P height:</span>
               <strong id="drawerPHeightValue">100%</strong>
             </span>
-            <input id="drawerPHeightSlider" type="range" min="0" max="350" value="100" />
+            <input id="drawerPHeightSlider" type="range" min="0" max="400" step="5" value="100" />
           </label>
 
           <label class="drawer-slider" data-ecg-tip="q">
@@ -312,7 +313,7 @@
               <span>Q depth:</span>
               <strong id="drawerQDepthValue">100%</strong>
             </span>
-            <input id="drawerQDepthSlider" type="range" min="0" max="350" value="100" />
+            <input id="drawerQDepthSlider" type="range" min="0" max="400" step="5" value="100" />
           </label>
 
           <label class="drawer-slider" data-ecg-tip="r">
@@ -321,7 +322,7 @@
               <span>R height:</span>
               <strong id="drawerRHeightValue">100%</strong>
             </span>
-            <input id="drawerRHeightSlider" type="range" min="0" max="400" value="100" />
+            <input id="drawerRHeightSlider" type="range" min="0" max="400" step="5" value="100" />
           </label>
 
           <label class="drawer-slider" data-ecg-tip="s">
@@ -330,7 +331,7 @@
               <span>S depth:</span>
               <strong id="drawerSDepthValue">100%</strong>
             </span>
-            <input id="drawerSDepthSlider" type="range" min="0" max="350" value="100" />
+            <input id="drawerSDepthSlider" type="range" min="0" max="400" step="5" value="100" />
           </label>
 
           <label class="drawer-slider" data-ecg-tip="tw">
@@ -339,29 +340,33 @@
               <span>T height:</span>
               <strong id="drawerTHeightValue">100%</strong>
             </span>
-            <input id="drawerTHeightSlider" type="range" min="-250" max="400" value="100" />
+            <input id="drawerTHeightSlider" type="range" min="-400" max="400" step="5" value="100" />
           </label>
         </section>
 
         <section class="drawer-section">
           <h3>Wave Widths</h3>
+<label class="drawer-slider" data-ecg-tip="pwidth"><span class="drawer-label"><span>P width:</span><strong id="extra-pwidth-value">95 ms</strong></span><input type="range" id="extra-pwidth" data-session-field="pwidth" min="20" max="250" step="5" value="95"></label>
+<label class="drawer-slider" data-ecg-tip="qwidth"><span class="drawer-label"><span>Q width:</span><strong id="extra-qwidth-value">100%</strong></span><input type="range" id="extra-qwidth" data-session-field="qwidth" min="25" max="400" step="5" value="100"></label>
+<label class="drawer-slider" data-ecg-tip="rwidth"><span class="drawer-label"><span>R width:</span><strong id="extra-rwidth-value">100%</strong></span><input type="range" id="extra-rwidth" data-session-field="rwidth" min="25" max="400" step="5" value="100"></label>
+<label class="drawer-slider" data-ecg-tip="swidth"><span class="drawer-label"><span>S width:</span><strong id="extra-swidth-value">100%</strong></span><input type="range" id="extra-swidth" data-session-field="swidth" min="25" max="400" step="5" value="100"></label>
 
           <label class="drawer-slider" data-ecg-tip="qrs">
             <span class="drawer-label">
               <img class="drawer-label-icon" src="assets/icons/wave/qrs-width.svg" alt="" aria-hidden="true" />
               <span>QRS width:</span>
-              <strong id="drawerQrsWidthValue">100%</strong>
+              <strong id="drawerQrsWidthValue">90 ms</strong>
             </span>
-            <input id="drawerQrsWidthSlider" type="range" min="25" max="450" value="100" />
+            <input id="drawerQrsWidthSlider" type="range" min="30" max="400" step="5" value="90" />
           </label>
 
           <label class="drawer-slider" data-ecg-tip="twidth">
             <span class="drawer-label">
               <img class="drawer-label-icon" src="assets/icons/wave/t-width.svg" alt="" aria-hidden="true" />
               <span>T width:</span>
-              <strong id="drawerTWidthValue">100%</strong>
+              <strong id="drawerTWidthValue">120 ms</strong>
             </span>
-            <input id="drawerTWidthSlider" type="range" min="25" max="350" value="100" />
+            <input id="drawerTWidthSlider" type="range" min="20" max="400" step="5" value="120" />
           </label>
         </section>
 
@@ -393,6 +398,8 @@
       </header>
 
       <div class="settings-body manual-body">
+        <div id="desktopExplorer"></div>
+        <details><summary>Classic quick start</summary>
 
         <section class="manual-section">
           <h3 class="manual-section-title">
@@ -437,7 +444,7 @@
             Tune the PR interval, wave heights, and wave widths.
           </p>
         </section>
-
+        </details>
       </div>
 
       <footer class="settings-footer">
@@ -458,8 +465,11 @@
 
   <script src="js/ecg-grid.js"></script>
   <script src="js/ecg-leads.js"></script>
-  <script src="js/ecg-wave.js"></script>
   <script src="js/ecg-rhythms.js"></script>
+  <script src="js/ecg-math.js"></script>
+  <script src="js/ecg-artifacts.js"></script>
+  <script src="js/ecg-wave.js"></script>
+  <script src="js/ecg-inspection.js"></script>
   <script src="js/ecg-renderer.js"></script>
   <script src="js/ecg-print.js"></script>
 
@@ -475,7 +485,10 @@
   <div id="desktopTip" class="desktop-tip" role="tooltip" hidden></div>
   <script src="js/ecg-controls.js"></script>
   <script src="js/ecg-education.js"></script>
-  <script src="script.js"></script>
+  <script src="js/ecg-session.js"></script>
+  <script src="mobile/lead-explorer.js"></script>
+  <dialog id="desktopShareDialog" class="desktop-print-options"><h3>Share preset code</h3><textarea id="desktopShareCode" rows="5" aria-label="Preset code"></textarea><div class="print-actions"><button id="desktopCopyCode" type="button">Copy</button><button id="desktopImportCode" type="button">Import</button><button id="desktopCloseShare" type="button">Close</button></div><p id="desktopShareStatus" role="status"></p></dialog>
+  <script src="script.js?v=studio-v1-desktop-2"></script>
 
 </body>
 

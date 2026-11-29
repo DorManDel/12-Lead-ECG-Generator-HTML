@@ -5,7 +5,10 @@ const installers = [
   require("../data/rhythm-profiles.js"),
   require("../js/ecg-leads.js"),
   require("../js/ecg-rhythms.js"),
-  require("../js/ecg-wave.js")
+  require("../js/ecg-math.js"),
+  require("../js/ecg-artifacts.js"),
+  require("../js/ecg-wave.js"),
+  require("../js/ecg-inspection.js")
 ];
 
 function createEngine() {
