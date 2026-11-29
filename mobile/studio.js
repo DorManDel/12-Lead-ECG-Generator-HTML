@@ -16,6 +16,7 @@ const limbLeads = ["I", "II", "III", "aVR", "aVL", "aVF"];
 const leadLabel = lead => lead === "All" ? (prefs.rightSided ? "12 leads · Right-sided" : "12 leads") : "Lead " + lead;
 const options = ECG.rhythmProfiles;
 const {noiseTypes,controls}=ECG.session;
+const rateRange=ECG.rateRange;
 const defaultArtifactLevel=35;
 const groups = {
   height: ["Wave heights", "Height", "height", ["p", "q", "r", "s", "tw"]],
