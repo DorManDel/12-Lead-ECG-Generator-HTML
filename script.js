@@ -698,9 +698,20 @@ function closeEcgControls() {
  * Time Complexity: O(1)
  * Space Complexity: O(1)
  */
-controls.printBtn.addEventListener("click", function () {
-  window.print();
+const printOptions = document.getElementById("desktopPrintOptions");
+const printRhythm = document.getElementById("desktopPrintRhythm");
+let includeRhythmOnPrint = false;
+
+controls.printBtn.addEventListener("click", () => {
+  printRhythm.checked = false;
+  printOptions.showModal();
 });
+document.getElementById("desktopPrintCancel").onclick = () => printOptions.close();
+document.getElementById("desktopPrintContinue").onclick = () => {
+  includeRhythmOnPrint = printRhythm.checked;
+  printOptions.close();
+  window.print();
+};
 
 controls.settingsBtn.addEventListener("click", openSettings);
 
@@ -820,8 +831,10 @@ controls.rhythm.addEventListener("change", () => {
 
 window.addEventListener("beforeprint", () => {
   readPrefsFromUI();
-  document.getElementById("printPaper").innerHTML = window.ECG.printSheet(createCurrentSignal(), prefs.gridOpacity / 100, prefs.rightSided);
+  document.getElementById("printPaper").innerHTML = window.ECG.printSheet(createCurrentSignal(), prefs.gridOpacity / 100, prefs.rightSided, includeRhythmOnPrint);
 });
+
+window.addEventListener("afterprint", () => { includeRhythmOnPrint = false; });
 
 controls.drawerResetWaveformBtn.addEventListener("click", function () {
   resetWaveformPrefs();

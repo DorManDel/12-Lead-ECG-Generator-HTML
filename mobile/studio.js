@@ -6,6 +6,7 @@ const app = $("app");
 const sheet = $("sheet");
 const graph = $("graphHolder");
 const svg = $("ecgSvg");
+const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
 const info = $("info");
 const pickers = {
   lead: { trigger: $("leadPicker"), panel: $("leadOptions") },
@@ -60,6 +61,8 @@ try {
 } catch {}
 let state = { preset: "normal", ...options.normal.defaults, seed: 151, noiseType: "clean" };
 let orientation = "portrait";
+let rotationFrom;
+let rotationAnimation;
 let activeGroup = "height";
 let activePanel = "";
 let selectedLead = "II";
@@ -79,6 +82,7 @@ let signal;
 let frame;
 let toastTimer;
 let wheelY;
+let includeRhythmOnPrint = false;
 
 function savePrefs() {
   try { localStorage.setItem("ecg-v2-ux-prefs", JSON.stringify(prefs)); } catch {}
@@ -94,7 +98,13 @@ function setTheme(theme) {
 
 function setOrientation(value) {
   finishDrag?.();
-  if (orientation !== value) fit();
+  if (orientation !== value) {
+    if (visibleWidth && paperHeight && !motionPreference.matches &&
+        !document.documentElement.classList.contains("device-preview")) {
+      rotationFrom = { width: visibleWidth, height: paperHeight, landscape: value === "landscape" };
+    }
+    fit();
+  }
   pointers.clear();
   closeWheel();
   closePicker();
@@ -329,6 +339,22 @@ function renderScreen() {
     columns, screenGain: gain, rightSided: prefs.rightSided
   });
   applyViewport();
+  if (rotationFrom) animateRotation(w, h);
+}
+
+function animateRotation(width, height) {
+  const previous = rotationFrom;
+  rotationFrom = null;
+  if (!svg.animate || motionPreference.matches) return;
+  const clamp = scale => Math.min(1.16, Math.max(.76, scale));
+  const x = clamp(previous.width / width);
+  const y = clamp(previous.height / height);
+  const tilt = previous.landscape ? -4 : 4;
+  rotationAnimation?.cancel();
+  rotationAnimation = svg.animate([
+    { transform: `rotate(${tilt}deg) scale(${x}, ${y})`, opacity: .57 },
+    { transform: "rotate(0deg) scale(1)", opacity: 1 }
+  ], { duration: 320, easing: "cubic-bezier(.2,.75,.25,1)" });
 }
 
 function applyViewport() {
@@ -365,7 +391,48 @@ function fit() {
 }
 
 function showPrint() {
-  $("printPaper").innerHTML = ECG.printSheet(getSignal(), 1, prefs.rightSided);
+  $("printPaper").innerHTML = ECG.printSheet(getSignal(), 1, prefs.rightSided, includeRhythmOnPrint);
+}
+
+function openPrintOptions() {
+  openInfo("Print ECG / PDF", `<div class="settings-fields">
+    <label class="setting-check"><input id="printRhythm" type="checkbox"> Include rhythm name</label>
+    </div><button id="printContinue" type="button" class="action">Print / Save PDF</button>`);
+  $("printContinue").onclick = () => {
+    includeRhythmOnPrint = $("printRhythm").checked;
+    showPrint();
+    info.close();
+    window.print();
+  };
+}
+
+function fullscreenElement() {
+  return document.fullscreenElement || document.webkitFullscreenElement;
+}
+
+function syncFullscreen() {
+  const on = Boolean(fullscreenElement());
+  document.documentElement.classList.toggle("is-fullscreen", on);
+  $("fullscreenBtn").setAttribute("aria-pressed", String(on));
+  $("fullscreenBtn").querySelector("span").textContent = on ? "Exit full screen" : "Full screen";
+  scheduleRender();
+}
+
+async function toggleFullscreen() {
+  const root = document.documentElement;
+  const target = fullscreenElement() ? document : root;
+  const action = target === document
+    ? document.exitFullscreen || document.webkitExitFullscreen
+    : root.requestFullscreen || root.webkitRequestFullscreen;
+  if (!action) {
+    showToast("Full screen is unavailable in this browser. Presenter still hides the ECG controls.");
+    return;
+  }
+  try {
+    await action.call(target);
+  } catch {
+    showToast("The browser could not open full screen. Presenter is available from the chart toolbar.");
+  }
 }
 
 function setPresetInfo() {
@@ -376,10 +443,8 @@ function setPresetInfo() {
 function openPage(page) {
   if (page === "controls") return togglePanel("controls");
   setPanel("");
-  if (page === "print") {
-    showPrint();
-    window.print();
-  }
+  if (page === "print") openPrintOptions();
+  if (page === "fullscreen") toggleFullscreen();
   if (page === "share") openShare();
   if (page === "manual") openInfo("Manual / Guide", `<p>Choose a rhythm preset. Open Waveform Controls to adjust wave heights, timing, widths or artifacts.</p>
     <p>Drag a slider for a live preview. The amber mark shows the preset's default. Use Reset to restore that value.</p>
@@ -520,7 +585,7 @@ $("labPresenter").onclick = () => setPresenter(!presenter);
 $("menuBtn").onclick = () => togglePanel("nav");
 $("waveBtn").onclick = () => togglePanel("controls");
 $("infoClose").onclick = () => {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return info.close();
+  if (motionPreference.matches) return info.close();
   info.classList.add("is-closing");
   setTimeout(() => {
     info.classList.remove("is-closing");
@@ -603,6 +668,9 @@ document.addEventListener("keydown", event => {
   closeWheel();
 });
 window.addEventListener("beforeprint", showPrint);
+window.addEventListener("afterprint", () => { includeRhythmOnPrint = false; });
+document.addEventListener("fullscreenchange", syncFullscreen);
+document.addEventListener("webkitfullscreenchange", syncFullscreen);
 
 const pointers = new Map();
 let distance = 0;
@@ -682,7 +750,9 @@ function setupPicker(kind, choose) {
     trigger.setAttribute("aria-expanded", "true");
     const current = panel.querySelector('button[data-value][aria-pressed="true"]');
     if (current) {
-      panel.scrollTop = Math.max(0, current.offsetTop - panel.clientHeight / 2 + current.offsetHeight / 2);
+      if (kind === "rhythm" || panel.scrollHeight > panel.clientHeight) {
+        panel.scrollTop = Math.max(0, current.offsetTop - panel.clientHeight / 2 + current.offsetHeight / 2);
+      }
       current.focus({ preventScroll: true });
     }
   };
@@ -706,10 +776,10 @@ function setupPicker(kind, choose) {
 
 function drawLeadPicker() {
   const chest = ECG.chestLeadNames(prefs.rightSided);
-  pickers.lead.panel.innerHTML = `<button type="button" data-value="All">12 leads</button>
+  pickers.lead.panel.innerHTML = `<div class="lead-options-actions"><button type="button" data-value="All">12 leads</button>
     <button type="button" id="rightLeadToggle" class="right-lead-toggle" aria-pressed="${prefs.rightSided}">
       <span>Right-sided ECG</span><span aria-hidden="true">${prefs.rightSided ? "On" : "Off"}</span>
-    </button>` + Object.entries({ "Limb leads": limbLeads, "Chest leads": chest }).map(([group, leads]) =>
+    </button></div>` + Object.entries({ "Limb leads": limbLeads, "Chest leads": chest }).map(([group, leads]) =>
       `<section><h3>${group}</h3><div class="lead-options-grid">${leads.map(lead =>
         `<button type="button" data-value="${lead}" aria-label="Lead ${lead}">${lead}</button>`).join("")}</div></section>`).join("");
 }

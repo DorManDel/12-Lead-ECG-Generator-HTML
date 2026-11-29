@@ -126,6 +126,19 @@ test("calibration is 5 mm wide and 10 mm high on the 1:1 print SVG", () => {
   assert.doesNotMatch(strip, /NaN|Infinity/);
 });
 
+test("printed rhythm names are opt-in and the author mark is always present", () => {
+  const signal = create("afib");
+  const anonymous = ECG.printSheet(signal);
+  const labeled = ECG.printSheet(signal, 1, false, true);
+  assert.doesNotMatch(anonymous, /Atrial fibrillation/);
+  assert.match(labeled, /Atrial fibrillation/);
+  for (const sheet of [anonymous, labeled]) {
+    assert.match(sheet, /data-signature>Made by Dor Mandel<\/text>/);
+    assert.match(sheet, /data-calibration/);
+    assert.equal([...sheet.matchAll(/data-trace=/g)].length, 13);
+  }
+});
+
 test("zoom and pan bound the viewport to the paper, with space around a zoomed-out sheet", () => {
   const fit = ECG.viewportBox(390, 650, 1, 0, 1);
   assert.equal(fit.x, 0);

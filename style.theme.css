@@ -177,3 +177,18 @@ body.dark-mode #rhythm { color-scheme: dark; }
 @media (max-width: 740px) {
   .mobile-preview-btn .btn-text { display: none; }
 }
+
+.desktop-print-options {
+  width: min(370px, calc(100vw - 28px));
+  padding: 20px;
+  color: var(--studio-ink);
+  background: var(--studio-panel);
+  border: 1px solid var(--studio-border);
+  border-radius: 14px;
+}
+.desktop-print-options::backdrop { background: #07142090; }
+.desktop-print-options h2 { margin: 0 0 14px; font-size: 20px; }
+.desktop-print-options label { display: flex; align-items: center; gap: 8px; }
+.desktop-print-options input { accent-color: var(--studio-accent); }
+.print-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 15px; }
+.print-actions button { color: var(--studio-ink); background: var(--studio-soft); }

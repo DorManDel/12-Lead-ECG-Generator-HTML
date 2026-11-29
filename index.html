@@ -464,6 +464,14 @@
   <script src="js/ecg-renderer.js"></script>
   <script src="js/ecg-print.js"></script>
 
+  <dialog id="desktopPrintOptions" class="desktop-print-options" aria-labelledby="desktopPrintTitle">
+    <h2 id="desktopPrintTitle">Print ECG / PDF</h2>
+    <label><input id="desktopPrintRhythm" type="checkbox"> Include rhythm name</label>
+    <div class="print-actions">
+      <button type="button" id="desktopPrintCancel">Cancel</button>
+      <button type="button" id="desktopPrintContinue">Print / Save PDF</button>
+    </div>
+  </dialog>
   <div id="printPaper" class="print-paper"></div>
   <div id="desktopTip" class="desktop-tip" role="tooltip" hidden></div>
   <script src="js/ecg-controls.js"></script>

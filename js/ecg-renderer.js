@@ -28,7 +28,7 @@
   }
 
   function svgContents(signal, { width, height, unit, lead = "II", layout = "focus", prefix = "screen",
-    print = false, gridOpacity = 1, columns = 4, screenGain = gain, rightSided = false }) {
+    print = false, gridOpacity = 1, columns = 4, screenGain = gain, rightSided = false, includeRhythm = false }) {
     const major = unit * 5;
     const textSize = print ? 2.7 : Math.max(12, unit * 2.8);
     const text = (x, y, label, size = textSize) => `<text x="${x}" y="${y}" font-family="Arial,sans-serif" font-size="${size}" font-weight="600" fill="#30424d">${label}</text>`;
@@ -73,8 +73,8 @@
         const span = speed * pulseMs / 1000 * unit;
         svg += `<path data-calibration d="M${margin} ${y.toFixed(2)}h2v-${rise}h${span}v${rise}h2"
           stroke="#1e2631" stroke-width="${unit * .32}" fill="none"/>`;
-        svg += text(margin, 7, rightSided ? "ECG Studio · Synthetic ECG · Right-sided" : "ECG Studio · Synthetic ECG");
-        svg += text(margin, 13, ECG.rhythmProfiles[signal.config.preset].label);
+        svg += text(margin, 7, rightSided ? "ECG Studio · Right-sided 12-lead ECG" : "ECG Studio · 12-lead ECG");
+        if (includeRhythm) svg += text(margin, 13, ECG.rhythmProfiles[signal.config.preset].label);
         svg += text(width - 49, 7, "25 mm/s · 10 mm/mV");
         svg += text(width - 49, 13, "1 mV · 200 ms");
         svg += `<text x="${width - margin}" y="154" text-anchor="end" font-family="Arial,sans-serif"
