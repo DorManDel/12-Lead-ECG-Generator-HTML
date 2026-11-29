@@ -48,8 +48,7 @@
     }).join("");
     const theta = angles[selected];
     const arrow = Number.isFinite(theta) ? '<path d="M150 93L'+(150+52*Math.cos(theta*Math.PI/180)).toFixed(1)+' '+(93+52*Math.sin(theta*Math.PI/180)).toFixed(1)+'" stroke="#37ded1" stroke-width="3" marker-end="url(#exArrow)" />' : '';
-    const ribs = [0,1,2,3,4,5,6].map(i=>{
-      const y=76+i*14;
+    const ribs = [69,85,101,118,141,164,181].map(y=>{
       return '<path d="M140 '+y+'Q107 '+(y-9)+' 78 '+(y+10)+'L55 '+(y+13)+'M160 '+y+'Q193 '+(y-9)+' 222 '+(y+10)+'L245 '+(y+13)+'" fill="none" stroke="#c9b8a9" stroke-width="4" stroke-opacity=".65"/>';
     }).join("");
     return '<svg class="explorer-map" viewBox="0 0 300 322" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Electrode locations, chest and frontal-plane limb axes">'+
@@ -136,7 +135,7 @@
     }
     root.addEventListener("click",event=>{
       const lead=event.target.closest("[data-lead]");
-      if(lead){choose(lead.dataset.lead);return;}
+      if(lead){const name=lead.dataset.lead;const isButton=lead.tagName==="BUTTON";choose(name);if(isButton)root.querySelector('button[data-lead="'+name+'"]')?.focus({preventScroll:true});return;}
       if(event.target.closest("[data-ex-side]")){
         right=!right;
         if(/^V[3-6]R?$/.test(selected)) selected=selected.slice(0,2)+(right?"R":"");
