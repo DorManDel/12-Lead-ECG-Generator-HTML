@@ -104,8 +104,7 @@ function setOrientation(value) {
   finishDrag?.();
   cancelSheetDrag();
   if (orientation !== value) {
-    if (visibleWidth && paperHeight && !motionPreference.matches &&
-        !document.documentElement.classList.contains("device-preview")) {
+    if (visibleWidth && paperHeight && !motionPreference.matches) {
       rotationFrom = { width: visibleWidth, height: paperHeight, landscape: value === "landscape" };
     }
     fit();
@@ -207,6 +206,8 @@ function controlRow(key) {
   const { min, max, step, icon: waveIcon } = controls[key];
   const label = controlLabel(key);
   const disabled = isAvailable(key) ? "" : " disabled";
+  const afNotice = disabled && state.preset === "afib" && ["p","pwidth","pr"].includes(key)
+    ? '<small class="unavailable-reason">No discrete P waves in atrial fibrillation.</small>' : "";
   const symbol = waveIcon ? `<img class="wave-glyph" src="../assets/icons/wave/${waveIcon}.svg" alt="">` : "";
   return `<div class="control-row${disabled ? " unavailable" : ""}" data-row="${key}">
     <div class="row-top"><span class="row-name">${symbol}<span>${label}</span>
@@ -215,7 +216,7 @@ function controlRow(key) {
     <button type="button" class="row-reset" data-reset="${key}" aria-label="Reset ${label} to preset default"${disabled}>${icon("reset")}</button></span></div>
     <div class="stepper"><button type="button" data-step="${key}" data-delta="-1" aria-label="Decrease ${label}"${disabled}>−</button>
     <input type="range" data-range="${key}" min="${min}" max="${max}" step="${step}" value="${state[key]}" aria-label="${label}"${disabled}>
-    <button type="button" data-step="${key}" data-delta="1" aria-label="Increase ${label}"${disabled}>+</button></div></div>`;
+    <button type="button" data-step="${key}" data-delta="1" aria-label="Increase ${label}"${disabled}>+</button></div>${afNotice}</div>`;
 }
 
 function updateWaveReference(key) {
@@ -374,15 +375,16 @@ function animateRotation(width, height) {
   const previous = rotationFrom;
   rotationFrom = null;
   if (!svg.animate || motionPreference.matches) return;
-  const clamp = scale => Math.min(1.16, Math.max(.76, scale));
-  const x = clamp(previous.width / width);
-  const y = clamp(previous.height / height);
-  const tilt = previous.landscape ? -4 : 4;
+  // Use a visible quarter-turn entrance, scaled to fit the new graph.
+  // Native mobile orientation transitions are controlled by the browser/OS.
+  const turn = previous.landscape ? -90 : 90;
+  const scale = Math.min(.92, width / Math.max(height, 1), height / Math.max(width, 1));
   rotationAnimation?.cancel();
   rotationAnimation = svg.animate([
-    { transform: `rotate(${tilt}deg) scale(${x}, ${y})`, opacity: .57 },
+    { transform: "rotate(" + turn + "deg) scale(" + scale + ")", opacity: .35 },
+    { transform: "rotate(" + turn * .28 + "deg) scale(.85)", opacity: .82, offset: .58 },
     { transform: "rotate(0deg) scale(1)", opacity: 1 }
-  ], { duration: 320, easing: "cubic-bezier(.2,.75,.25,1)" });
+  ], { duration: 460, easing: "cubic-bezier(.2,.75,.25,1)" });
 }
 
 function applyViewport() {
@@ -395,9 +397,9 @@ function applyViewport() {
   // Signature is SVG text on the visible paper, not an HTML badge.
   const signature = svg.querySelector("[data-screen-signature]");
   if (signature) {
-    signature.setAttribute("x", Math.min(paperWidth, box.x + box.width) - 8 / zoom);
-    signature.setAttribute("y", Math.min(paperHeight, box.y + box.height) - 5 / zoom);
-    signature.setAttribute("font-size", 10 / zoom);
+    signature.setAttribute("x", Math.min(paperWidth, box.x + box.width) - 10 / zoom);
+    signature.setAttribute("y", Math.min(paperHeight, box.y + box.height) - 7 / zoom);
+    signature.setAttribute("font-size", 14 / zoom);
   }
   $("zoomReset").textContent = Math.round(zoom * 100) + "%";
   const output = $("diagnostics");
@@ -408,7 +410,7 @@ function applyViewport() {
 }
 
 function changeZoom(factor, anchorX = .5, anchorY = .5) {
-  const next = Math.max(.75, Math.min(3, zoom * factor));
+  const next = Math.max(.75, Math.min(5, zoom * factor));
   const shift = 1 / zoom - 1 / next;
   if (next === zoom) return;
   atStart = false;

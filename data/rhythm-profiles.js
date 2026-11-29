@@ -11,7 +11,7 @@ window.ECG.rateRange = Object.freeze({ min: 1, max: 300 });
       sinusArrhythmia: ["Sinus arrhythmia", 75, "respiratory", "The intervals drift with a repeating respiratory cycle."]
     },
     "Atrial and junctional": {
-      afib: ["Atrial fibrillation", 95, "irregular", "Irregular ventricular intervals over low-amplitude atrial activity, with no discrete P waves."],
+      afib: ["Atrial fibrillation", 150, "irregular", "Irregular ventricular intervals over low-amplitude atrial activity, with no discrete P waves. Default teaching example: rapid ventricular response (150 BPM); slower ventricular rates are possible."],
       flutter: ["Atrial flutter (3:1)", 100, "flutter", "Regular atrial flutter waves with one ventricular beat per three atrial cycles."],
       pac: ["Premature atrial complex (PAC)", 75, "pac", "An early atrial beat with a different P shape and a narrow QRS."],
       svt: ["SVT (AVNRT-like)", 175, "junctional", "A regular fast narrow-complex example with atrial deflection near the QRS."],

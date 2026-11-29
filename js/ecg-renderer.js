@@ -57,7 +57,7 @@
       const left = print ? 16 : margin;
       const top = print ? 18 : Math.max(unit * 1.5, 6);
       const rows = print ? 4 : Math.ceil(ECG.leads.length / columns);
-      const row = (height - top - (print ? 9 : Math.max(16, unit * 2))) / rows;
+      const row = (height - top - (print ? 9 : Math.max(23, unit * 2))) / rows;
       const column = (width - left - margin) / columns;
       const leadNames = ECG.leadOrder(rightSided, columns);
       leadNames.forEach((name, index) => {
@@ -78,14 +78,14 @@
         svg += text(width - 49, 7, "25 mm/s · 10 mm/mV");
         svg += text(width - 49, 13, "1 mV · 200 ms");
         svg += `<text x="${width - margin}" y="154" text-anchor="end" font-family="Arial,sans-serif"
-          font-size="2.8" font-weight="700" fill="#30424d" data-signature>Made by Dor Mandel</text>`;
+          font-size="3.6" font-weight="700" fill="#30424d" data-signature>Made by Dor Mandel</text>`;
       }
     } else {
       const margin = unit * 2.5;
       const top = unit * 3;
-      svg += strip(lead, "Lead " + lead, margin, top, width - margin * 2, height - top - Math.max(margin, 16));
+      svg += strip(lead, "Lead " + lead, margin, top, width - margin * 2, height - top - Math.max(margin, 23));
     }
-    if (!print) svg += `<text x="${width - 8}" y="${height - 5}" text-anchor="end" font-family="Arial,sans-serif" font-size="10" font-weight="600" fill="#30424d" pointer-events="none" data-screen-signature>Made by Dor Mandel</text>`;
+    if (!print) svg += `<text x="${width - 10}" y="${height - 7}" text-anchor="end" font-family="Arial,sans-serif" font-size="14" font-weight="700" fill="#30424d" pointer-events="none" data-screen-signature>Made by Dor Mandel</text>`;
     return svg;
   }
 

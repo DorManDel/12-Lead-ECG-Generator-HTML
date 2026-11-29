@@ -199,3 +199,11 @@ test("compact waveform indicators label only the active component and have no op
   for (const key of ["rate","pr","atrialRate","noiseAmount"]) assert.equal(ECG.education.waveIndicator(key), "");
   assert.equal(Array.from(ECG.education.waveDiagram("all").matchAll(/<text[^>]*>([^<]+)<\/text>/g)).length,5);
 });
+
+
+test("AF teaching example defaults to rapid ventricular response without discrete P waves", () => {
+  const signal = create("afib");
+  assert.equal(signal.config.rate, 150);
+  assert.equal(signal.timeline.atrial.length, 0);
+  assert.equal(create("afib", {rate:95}).config.rate, 95);
+});

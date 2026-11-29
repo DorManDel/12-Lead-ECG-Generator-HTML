@@ -63,7 +63,7 @@
   function presetHint(profile) {
     return profile.rate === null
       ? "This preset has no organized BPM setting."
-      : "Recommended simulator setting: " + profile.defaults.rate + " BPM.";
+      : "Example simulator setting (not a clinical target): " + profile.defaults.rate + " BPM.";
   }
 
   ECG.education = { waveTips, waveDiagram, waveIndicator, presetHint };

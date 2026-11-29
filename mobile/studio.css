@@ -531,3 +531,20 @@ dialog.explorer-dialog { width:min(720px,calc(100vw - 24px)); max-height:calc(10
 .explorer-caption { font-size:10px; opacity:.8; }
 .explorer a { color:var(--studio-ink); text-decoration:underline; }
 @media (min-width:600px) { .explorer-comparison { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+
+/* Final mobile review polish. The lead selector reuses the main picker styling. */
+.unavailable-reason { display:block; font-size:10px; line-height:1.35; margin-top:5px; color:var(--studio-muted); }
+.explorer-lead-picker { position:relative; z-index:3; min-width:0; }
+.explorer-lead-trigger { display:flex; width:100%; align-items:center; justify-content:space-between; padding:9px 12px!important; }
+.explorer-lead-options { position:absolute; top:calc(100% + 5px); bottom:auto; left:0; width:100%; max-height:min(320px,48dvh); box-sizing:border-box; z-index:5; }
+.explorer .explorer-lead-options button { min-height:38px; }
+.explorer-lead-options .right-lead-toggle { display:flex; justify-content:space-between; gap:6px; }
+.explorer-visual-tabs { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+.explorer-reference { margin:0 0 8px; border:1px solid var(--studio-border); border-radius:10px; overflow:hidden; }
+.explorer-reference img { display:block; width:100%; height:auto; max-height:290px; object-fit:contain; background:#fff; }
+.explorer-reference figcaption, .explorer-reference summary { font-size:10px; padding:7px 9px; color:var(--studio-ink); }
+.explorer-reference summary { cursor:pointer; }
+.explorer-live { display:grid; gap:5px; }
+.explorer [data-ex-map][hidden], .explorer [data-ex-reference][hidden] { display:none; }
+.explorer-map { max-height:min(330px,48dvh); }
+@media(max-width:430px) { dialog.explorer-dialog { width:calc(100vw - 12px); max-height:calc(100dvh - 12px); padding:11px; } .explorer { gap:8px; } .explorer-reference img { max-height:245px; } }

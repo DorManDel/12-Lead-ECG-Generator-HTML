@@ -27,9 +27,15 @@
   const markup = '<section class="explorer" id="leadExplorer">'+
     '<p>Explore the 10 electrodes and 12 electrical views. The traces below use the current simulator settings, not canned illustrations.</p>'+
     '<div class="explorer-toolbar"><label>Rhythm<select data-ex-preset></select></label><label>BPM<input type="number" data-ex-rate min="1" max="300" inputmode="numeric"></label></div>'+
-    '<div class="explorer-actions"><button type="button" data-ex-side aria-pressed="false">Right-sided view</button><button type="button" data-ex-all aria-pressed="false">Compare all 12</button></div>'+
-    '<div data-ex-map></div><div data-ex-buttons class="explorer-buttons"></div>'+
-    '<h4 data-ex-name></h4><p data-ex-description></p><div data-ex-trace></div>'+
+    '<div class="explorer-actions"><button type="button" data-ex-all aria-pressed="false">Compare all 12</button></div>'+
+    '<div class="explorer-lead-picker"><button type="button" class="explorer-lead-trigger" data-ex-picker aria-expanded="false" aria-controls="explorerLeadOptions"><span data-ex-picker-label>Lead II</span><span aria-hidden="true">⌄</span></button>'+
+    '<div id="explorerLeadOptions" class="picker-options explorer-lead-options" hidden></div></div>'+
+    '<div class="explorer-visual-tabs" role="group" aria-label="Anatomical views"><button type="button" data-ex-view="reference" aria-pressed="true">Anatomy reference</button><button type="button" data-ex-view="interactive" aria-pressed="false">Interactive map</button></div>'+
+    '<div data-ex-reference><figure class="explorer-reference"><img loading="lazy" decoding="async" src="https://upload.wikimedia.org/wikipedia/commons/c/c4/Precordial_Leads_3.svg" alt="Standard chest electrode placement on the anterior and lateral chest"><figcaption>Standard V1–V6 · <a href="https://commons.wikimedia.org/wiki/File:Precordial_Leads_3.svg" target="_blank" rel="noopener">Jmarchn, Wikimedia Commons</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a> · unmodified</figcaption></figure>'+
+    '<details class="explorer-reference"><summary>Heart and thoracic landmarks</summary><img loading="lazy" decoding="async" src="https://upload.wikimedia.org/wikipedia/commons/7/71/Gray1216.svg" alt="Anterior thorax showing relationships of ribs, lungs, pleura and heart"><figcaption>Gray’s Anatomy, plate 1216 (1918), H. V. Carter; vectorized by Mysid. <a href="https://commons.wikimedia.org/wiki/File:Gray1216.svg" target="_blank" rel="noopener">Public domain source</a>.</figcaption></details>'+
+    '<p class="explorer-caption">Reference plates show standard anatomy. Switch to Interactive map to select electrodes directly or view right-sided placement.</p></div>'+
+    '<div data-ex-map hidden></div>'+
+    '<div class="explorer-live"><h4 data-ex-name></h4><p data-ex-description></p><div data-ex-trace></div></div>'+
     '<p class="explorer-caption" data-ex-scale></p><div data-ex-comparison class="explorer-comparison" hidden></div>'+
     '<div class="explorer-actions"><button type="button" data-ex-show>Show selected lead on main ECG</button></div>'+
     '<h4>Wave components</h4><div data-ex-wave></div><p class="explorer-caption">P: atrial depolarization. QRS: ventricular depolarization. T: ventricular repolarization. This reference is schematic, not a measured waveform.</p>'+
@@ -92,6 +98,10 @@
   function mount(container,hooks) {
     const root=container.querySelector(".explorer"), q=s=>root.querySelector(s);
     let right=hooks.getRight(), selected=hooks.initialLead, compare=false, lastSignal, samples, gain;
+    let view = right ? "interactive" : "reference";
+    const picker=q("[data-ex-picker]"), pickerPanel=q("#explorerLeadOptions");
+    function setPicker(open){pickerPanel.hidden=!open;picker.setAttribute("aria-expanded",String(open));}
+    function setView(next){view=next;q("[data-ex-map]").hidden=view!=="interactive";q("[data-ex-reference]").hidden=view!=="reference";for(const b of root.querySelectorAll("[data-ex-view]"))b.setAttribute("aria-pressed",String(b.dataset.exView===view));}
     const preset=q("[data-ex-preset]"), rate=q("[data-ex-rate]");
     const groups = new Map();
     for(const [id,profile] of Object.entries(ECG.rhythmProfiles)){
@@ -108,11 +118,13 @@
     if(!names().includes(selected)) selected="II";
     function updateMap(){
       q("[data-ex-map]").innerHTML=mapSvg(selected,right);
-      q("[data-ex-buttons]").innerHTML=names().map(name=>'<button type="button" data-lead="'+name+'" aria-pressed="'+(selected===name)+'">'+name+'</button>').join("");
+      q("[data-ex-picker-label]").textContent="Lead "+selected+(right?" · Right-sided":"");
+      pickerPanel.innerHTML='<div class="lead-options-actions"><button type="button" data-ex-all aria-pressed="'+compare+'">Compare all 12</button><button type="button" class="right-lead-toggle" data-ex-side aria-pressed="'+right+'"><span>Right-sided ECG</span><span>'+(right?"On":"Off")+'</span></button></div>'+
+        Object.entries({"Limb leads":limb,"Chest leads":ECG.chestLeadNames(right)}).map(([label,leads])=>'<section><h3>'+label+'</h3><div class="lead-options-grid">'+leads.map(name=>'<button type="button" data-lead="'+name+'" aria-pressed="'+(selected===name)+'">'+name+'</button>').join("")+'</div></section>').join("");
       q("[data-ex-name]").textContent="Lead "+selected;
       q("[data-ex-description]").textContent=descriptions[selected];
-      q("[data-ex-side]").setAttribute("aria-pressed",String(right));
-      q("[data-ex-all]").setAttribute("aria-pressed",String(compare));
+      for(const b of root.querySelectorAll("[data-ex-all]"))b.setAttribute("aria-pressed",String(compare));
+      setView(view);
     }
     function refresh(force=false){
       if(!root.isConnected) return;
@@ -135,16 +147,22 @@
     }
     root.addEventListener("click",event=>{
       const lead=event.target.closest("[data-lead]");
-      if(lead){const name=lead.dataset.lead;const isButton=lead.tagName==="BUTTON";choose(name);if(isButton)root.querySelector('button[data-lead="'+name+'"]')?.focus({preventScroll:true});return;}
+      if(lead){const name=lead.dataset.lead;const isButton=lead.tagName==="BUTTON";choose(name);if(isButton){setPicker(false);picker.focus({preventScroll:true});}return;}
+      if(event.target.closest("[data-ex-picker]")){setPicker(pickerPanel.hidden);return;}
+      const viewButton=event.target.closest("[data-ex-view]");
+      if(viewButton){setView(viewButton.dataset.exView);return;}
       if(event.target.closest("[data-ex-side]")){
         right=!right;
         if(/^V[3-6]R?$/.test(selected)) selected=selected.slice(0,2)+(right?"R":"");
-        updateMap();refresh(true);
+        if(right)view="interactive";
+        updateMap();refresh(true);setPicker(false);picker.focus({preventScroll:true});
       }else if(event.target.closest("[data-ex-all]")){
-        compare=!compare;updateMap();refresh(true);
+        compare=!compare;updateMap();refresh(true);setPicker(false);
       }else if(event.target.closest("[data-ex-show]")) hooks.showLead(selected,right);
+      else if(!pickerPanel.contains(event.target))setPicker(false);
     });
     root.addEventListener("keydown",event=>{
+      if(event.key==="Escape"&&!pickerPanel.hidden){event.preventDefault();event.stopPropagation();setPicker(false);picker.focus();return;}
       const target=event.target.closest("g[data-lead]");
       if(target&&(event.key==="Enter"||event.key===" ")){event.preventDefault();const name=target.dataset.lead;choose(name);root.querySelector('g[data-lead="'+name+'"]')?.focus();}
     });
