@@ -435,3 +435,23 @@ dialog.info-page p:last-child { margin-bottom: 0; }
   .brand-txt small { display: none; }
   #rhythmPicker { font-size: 11px; }
 }
+
+/* The simulator is the normal page. The desktop device frame is opt-in. */
+html:not(.device-preview) .lab { max-width: none; margin: 0; padding: 0; }
+html:not(.device-preview) .lab-header,
+html:not(.device-preview) .lab-toolbar { display: none; }
+html:not(.device-preview) .device-stage {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: clip;
+}
+html:not(.device-preview) .device {
+  width: 100%;
+  height: 100dvh;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  transition: none;
+}
