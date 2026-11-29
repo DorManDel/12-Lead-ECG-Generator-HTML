@@ -47,6 +47,7 @@ const controls = {
   heartRateHint: document.getElementById("heartRateHint"),
   rhythm: document.getElementById("rhythm"),
   noiseLevel: document.getElementById("noiseLevel"),
+  noiseType: document.getElementById("noiseType"),
 
 
   recommendedHrBtn: document.getElementById("recommendedHrBtn"),
@@ -125,6 +126,14 @@ const DEFAULT_PREFS = {
   heartRate: 75,
   rhythm: "normal",
   noiseLevel: "0",
+  noiseType: "clean",
+  sessionVersion: 1,
+  seed: 151,
+  atrialRate: 80,
+  pwidth: 95,
+  qwidth: 100,
+  rwidth: 100,
+  swidth: 100,
   rightSided: false,
 
   pr: 160,
@@ -134,13 +143,17 @@ const DEFAULT_PREFS = {
   rHeightScale: 100,
   sDepthScale: 100,
   tHeightScale: 100,
-  qrsWidthScale: 100,
-  tWidthScale: 100
+  qrsWidthScale: 90,
+  tWidthScale: 120
 };
 
 const STORAGE_KEY = "dor_ecg_generator_prefs_v2";
 
 let prefs = { ...DEFAULT_PREFS };
+let desktopLead = "All";
+let desktopGuide = null;
+const extraFields = ["atrialRate","pwidth","qwidth","rwidth","swidth"];
+const session = window.ECG.session;
 
 /**
  * Loads saved user preferences from localStorage.
@@ -159,7 +172,15 @@ function loadPrefs() {
   }
 
   try {
-    prefs = { ...DEFAULT_PREFS, ...JSON.parse(saved) };
+    const previous = JSON.parse(saved);
+    prefs = { ...DEFAULT_PREFS, ...previous };
+    if (previous.sessionVersion !== 1) {
+      const defaults = getProfile(prefs.rhythm).defaults;
+      prefs.qrsWidthScale = Math.min(400, Math.max(30, Math.round(defaults.qrs * Number(previous.qrsWidthScale ?? 100) / 500) * 5));
+      prefs.tWidthScale = Math.min(400, Math.max(20, Math.round(defaults.twidth * Number(previous.tWidthScale ?? 100) / 500) * 5));
+      prefs.noiseLevel = String(Math.max(0, Math.min(100, Math.round(Number(previous.noiseLevel || 0) / .06 * 20) * 5)));
+      prefs.noiseType = Number(prefs.noiseLevel) ? "muscle" : "clean";
+    }
   } catch (error) {
     console.warn("Could not parse saved ECG preferences. Using defaults.", error);
     prefs = { ...DEFAULT_PREFS };
@@ -192,6 +213,8 @@ function readPrefsFromUI() {
   prefs.heartRate = Number(controls.heartRate.value);
   prefs.rhythm = controls.rhythm.value;
   prefs.noiseLevel = controls.noiseLevel.value;
+  prefs.noiseType = controls.noiseType.value;
+  for (const key of extraFields) prefs[key] = Number(document.getElementById("extra-"+key).value);
 
 
   /*** Waveform Scales - Drawer Source ***/
@@ -226,6 +249,8 @@ function applyPrefsToUI() {
   controls.heartRate.value = prefs.heartRate;
   controls.rhythm.value = Object.hasOwn(window.ECG.rhythmProfiles, prefs.rhythm) ? prefs.rhythm : "normal";
   controls.noiseLevel.value = prefs.noiseLevel;
+  controls.noiseType.value = prefs.noiseType;
+  for (const key of extraFields) document.getElementById("extra-"+key).value = prefs[key];
 
 
   controls.drawerPrSlider.value = prefs.pr;
@@ -254,7 +279,7 @@ function applyPrefsToUI() {
  */
 function desktopDefault(key) {
   const defaults = getProfile(controls.rhythm.value).defaults;
-  return key === "qrs" || key === "twidth" ? 100 : defaults[key];
+  return defaults[key];
 }
 
 function updateSettingsLabels() {
@@ -283,8 +308,9 @@ function updateDrawerLabels() {
   controls.drawerRHeightValue.textContent = `${controls.drawerRHeightSlider.value}%`;
   controls.drawerSDepthValue.textContent = `${controls.drawerSDepthSlider.value}%`;
   controls.drawerTHeightValue.textContent = `${controls.drawerTHeightSlider.value}%`;
-  controls.drawerQrsWidthValue.textContent = `${controls.drawerQrsWidthSlider.value}%`;
-  controls.drawerTWidthValue.textContent = `${controls.drawerTWidthSlider.value}%`;
+  controls.drawerQrsWidthValue.textContent = `${controls.drawerQrsWidthSlider.value} ms`;
+  controls.drawerTWidthValue.textContent = `${controls.drawerTWidthSlider.value} ms`;
+  for (const key of extraFields) document.getElementById("extra-"+key+"-value").textContent = prefs[key] + (session.controls[key].unit === "%" ? "%" : " " + session.controls[key].unit);
 }
 
 
@@ -299,6 +325,10 @@ function updateHeartRateHint() {
   controls.heartRate.disabled = profile.rate === null;
   controls.recommendedHrBtn.disabled = profile.rate === null;
   controls.heartRateHint.textContent = profile.rate === null ? "No organized heart rate" : "Preset default: " + profile.rate + " BPM";
+  const state = desktopState();
+  for (const [id,key] of Object.entries(waveFields)) document.getElementById(id).disabled = !session.available(state,key);
+  controls.noiseLevel.disabled = !session.available(state,"noiseAmount");
+  document.getElementById("extra-atrialRate").closest("label").hidden = profile.pattern !== "dissociated";
 }
 
 /**
@@ -350,8 +380,9 @@ function resetWaveformPrefs() {
   prefs.rHeightScale = selectedProfile.defaults.r;
   prefs.sDepthScale = selectedProfile.defaults.s;
   prefs.tHeightScale = selectedProfile.defaults.tw;
-  prefs.qrsWidthScale = DEFAULT_PREFS.qrsWidthScale;
-  prefs.tWidthScale = DEFAULT_PREFS.tWidthScale;
+  prefs.qrsWidthScale = selectedProfile.defaults.qrs;
+  prefs.tWidthScale = selectedProfile.defaults.twidth;
+  for (const key of extraFields) prefs[key] = selectedProfile.defaults[key];
 
   applyPrefsToUI();
   updateHeartRateHint();
@@ -434,20 +465,30 @@ function getProfile(rhythm) {
 const waveFields = {
   drawerPrSlider: "pr", drawerPHeightSlider: "p", drawerQDepthSlider: "q",
   drawerRHeightSlider: "r", drawerSDepthSlider: "s", drawerTHeightSlider: "tw",
-  drawerQrsWidthSlider: "qrs", drawerTWidthSlider: "twidth"
+  drawerQrsWidthSlider: "qrs", drawerTWidthSlider: "twidth",
+  ...Object.fromEntries(extraFields.map(key=>["extra-"+key,key]))
 };
 
+function desktopState() {
+  return {preset:prefs.rhythm,rate:prefs.heartRate,atrialRate:prefs.atrialRate,pr:prefs.pr,p:prefs.pHeightScale,q:prefs.qDepthScale,r:prefs.rHeightScale,s:prefs.sDepthScale,tw:prefs.tHeightScale,
+    qrs:prefs.qrsWidthScale,twidth:prefs.tWidthScale,pwidth:prefs.pwidth,qwidth:prefs.qwidth,rwidth:prefs.rwidth,swidth:prefs.swidth,noiseType:prefs.noiseType,noiseAmount:Number(prefs.noiseLevel),seed:prefs.seed};
+}
 function createCurrentSignal() {
-  const defaults = getProfile(prefs.rhythm).defaults;
-  return window.ECG.createSignal({
-    preset: prefs.rhythm, rate: prefs.heartRate || defaults.rate,
-    pr: prefs.pr, p: prefs.pHeightScale, q: prefs.qDepthScale, r: prefs.rHeightScale,
-    s: prefs.sDepthScale, tw: prefs.tHeightScale,
-    qrs: defaults.qrs * prefs.qrsWidthScale / 100,
-    twidth: defaults.twidth * prefs.tWidthScale / 100,
-    noiseType: Number(prefs.noiseLevel) ? "muscle" : "clean",
-    noiseAmount: Number(prefs.noiseLevel) / .06 * 100
-  }, 0, 15000);
+  return window.ECG.createSignal(desktopState(), 0, 15000);
+}
+function applySessionState(state) {
+  Object.assign(prefs,{rhythm:state.preset,heartRate:state.rate,pr:state.pr,pHeightScale:state.p,qDepthScale:state.q,rHeightScale:state.r,sDepthScale:state.s,tHeightScale:state.tw,
+    qrsWidthScale:state.qrs,tWidthScale:state.twidth,noiseType:state.noiseType,noiseLevel:String(state.noiseAmount),seed:state.seed});
+  for(const key of extraFields)prefs[key]=state[key];
+  applyPrefsToUI();savePrefs();drawAllLeads(false);
+}
+function syncDesktopLead() {
+  const select=document.getElementById("desktopLead");
+  const names=["All",...window.ECG.leadOrder(prefs.rightSided)];
+  if(!names.includes(desktopLead))desktopLead=/^V[3-6]R?$/.test(desktopLead)?desktopLead.slice(0,2)+(prefs.rightSided?"R":""):"All";
+  if(!names.includes(desktopLead))desktopLead="All";
+  if(Array.from(select.options).map(o=>o.value).join()!==names.join())select.replaceChildren(...names.map(n=>new Option(n==="All"?"12 leads":"Lead "+n,n)));
+  select.value=desktopLead;
 }
 
 /* #region 07 - Draw Helpers */
@@ -566,6 +607,7 @@ function drawAllLeads(shouldReadUI = true) {
   }
 
   const signal = createCurrentSignal();
+  syncDesktopLead();
   window.ECG.drawGrid(ctx, canvas, { opacity: prefs.gridOpacity / 100 });
   const marginX = 105;
   const marginY = 132;
@@ -577,24 +619,25 @@ function drawAllLeads(shouldReadUI = true) {
     lead, x, y, height,
     samples: Array.from({ length: width }, (_, index) => signal.sample(lead, startMs + index * msPerPixel))
   });
-  const lanes = window.ECG.leadOrder(prefs.rightSided).map((lead, index) => {
+  const lanes = desktopLead === "All" ? window.ECG.leadOrder(prefs.rightSided).map((lead, index) => {
     const col = index % 4;
     const row = Math.floor(index / 4);
     return sampleLane(lead, marginX + col * leadWidth, marginY + row * leadHeight,
       leadWidth - 28, leadHeight - 34, col * leadWidth * msPerPixel);
-  });
-  lanes.push(sampleLane("II", marginX, 770, 1430, 170, 0));
+  }) : [sampleLane(desktopLead, marginX, marginY, 1430, 780, 0)];
+  if(desktopLead === "All") lanes.push(sampleLane("II", marginX, 770, 1430, 170, 0));
 
   // Set one display gain for all lanes, with headroom for the full slider range.
   const maxScale = Number(controls.signalHeightSlider.max) / 100;
   const fitted = Math.min(...lanes.map(lane => window.ECG.maxTraceGain(lane.samples, lane.height, 10)));
   const viewGain = Math.min(window.ECG.calibration.gain, fitted / maxScale) * prefs.signalHeight / 100;
   for (const lane of lanes) drawLead(lane, viewGain);
-  drawCalibrationPulse(20, marginY + (leadHeight - 34) * .57, viewGain);
+  drawCalibrationPulse(20, marginY + (desktopLead === "All" ? leadHeight - 34 : 780) * .57, viewGain);
   document.getElementById("desktopGain").textContent = `Display gain: ${viewGain.toFixed(1)} mm/mV`;
   canvas.setAttribute("aria-label", prefs.rightSided ? "Right-sided 12-lead ECG" : "Standard 12-lead ECG");
 
   drawWatermark();
+  desktopGuide?.refresh();
 }
 
 /* #endregion */
@@ -641,6 +684,15 @@ function openManual() {
 
   controls.manualOverlay.classList.remove("hidden");
   controls.manualOverlay.classList.remove("is-closing");
+  const holder=document.getElementById("desktopExplorer");
+  holder.innerHTML=window.ECG.leadExplorer.markup;
+  desktopGuide=window.ECG.leadExplorer.mount(holder,{
+    getSignal:createCurrentSignal,getState:desktopState,getRight:()=>prefs.rightSided,initialLead:desktopLead==="All"?"II":desktopLead,
+    setPreset:id=>{controls.rhythm.value=id;prefs.rhythm=id;resetWaveformPrefs();},
+    setRate:value=>{controls.heartRate.value=value;liveUpdateSettings();},
+    canSetRate:()=>getProfile(prefs.rhythm).rate!==null,
+    showLead:(lead,right)=>{desktopLead=lead;controls.rightSidedToggle.checked=right;liveUpdateSettings();closeManual();}
+  });
 }
 
 /**
@@ -655,6 +707,7 @@ function closeManual() {
     return;
   }
 
+  desktopGuide=null;
   controls.manualOverlay.classList.add("is-closing");
 
   window.setTimeout(function () {
@@ -802,6 +855,7 @@ controls.fitPageScaleBtn.addEventListener("click", function () {
 [
   controls.heartRate,
   controls.noiseLevel,
+  controls.noiseType,
   controls.rightSidedToggle,
 ].forEach(function (input) {
   input.addEventListener("input", liveUpdateSettings);
@@ -816,7 +870,8 @@ controls.fitPageScaleBtn.addEventListener("click", function () {
   controls.drawerSDepthSlider,
   controls.drawerTHeightSlider,
   controls.drawerQrsWidthSlider,
-  controls.drawerTWidthSlider
+  controls.drawerTWidthSlider,
+  ...extraFields.map(key=>document.getElementById("extra-"+key))
 ].forEach(function (input) {
   input.addEventListener("input", function () {
     liveUpdateSettings();
@@ -887,7 +942,7 @@ function showDesktopTip(anchor) {
     heart: ["Heart rate", "Adjusts the simulated beat rate in BPM. " + education.presetHint(profile)],
     recommended: ["Recommended", education.presetHint(profile) + " This resets the simulator's BPM for the current rhythm."],
     rhythm: [profile.label, profile.description + " " + education.presetHint(profile)],
-    noise: ["Noise", "Adds simulated muscle interference. Clean disables the artifact. Higher levels increase its amplitude."],
+    noise: ["Noise", "Choose a simulated artifact and adjust its strength. Clean disables the artifact."],
     right: ["Right-sided ECG", "Displays V3R–V6R instead of V3–V6, with standard limb leads, V1 and V2. Also applies to Print / PDF."],
     height: ["Signal height", "Changes screen amplitude from left to right. The print gain remains 10 mm/mV."]
   };
@@ -922,3 +977,31 @@ controls.rhythm.addEventListener("change", () => {
 });
 window.addEventListener("resize", hideDesktopTip);
 document.addEventListener("scroll", hideDesktopTip, true);
+
+/* Device-neutral capabilities, keeping the classic desktop layout. */
+document.getElementById("desktopLead").addEventListener("change",event=>{desktopLead=event.target.value;drawAllLeads(false);});
+controls.noiseType.addEventListener("change",()=>{
+  if(controls.noiseType.value==="clean")controls.noiseLevel.value=0;
+  else if(Number(controls.noiseLevel.value)===0)controls.noiseLevel.value=35;
+  liveUpdateSettings();
+});
+const desktopWaveIndicator=document.getElementById("desktopWaveIndicator");
+function indicateDesktopWave(key){
+  const svg=window.ECG.education.waveIndicator(key);
+  desktopWaveIndicator.hidden=!svg;
+  desktopWaveIndicator.innerHTML=svg?'<span>'+session.controls[key].label+'</span>'+svg:"";
+}
+for(const [id,key] of Object.entries(waveFields)){
+  const input=document.getElementById(id);
+  for(const eventName of ["focus","pointerdown","input"])input.addEventListener(eventName,()=>indicateDesktopWave(key));
+  const label=input.closest("label"),reset=document.createElement("button");
+  reset.type="button";reset.className="desktop-wave-reset";reset.textContent="↺";reset.title="Reset "+session.controls[key].label;
+  reset.addEventListener("click",()=>{if(input.disabled)return;input.value=desktopDefault(key);liveUpdateSettings();updateDrawerLabels();indicateDesktopWave(key);});
+  label.querySelector(".drawer-label").append(reset);
+}
+const shareDialog=document.getElementById("desktopShareDialog"),shareCode=document.getElementById("desktopShareCode"),shareStatus=document.getElementById("desktopShareStatus");
+document.getElementById("desktopShare").onclick=()=>{shareCode.value=session.encode(desktopState());shareStatus.textContent="";shareDialog.showModal();};
+document.getElementById("desktopCopyCode").onclick=async()=>{try{await navigator.clipboard.writeText(shareCode.value);shareStatus.textContent="Copied";}catch{shareCode.select();shareStatus.textContent="Copy the selected code."; }};
+document.getElementById("desktopImportCode").onclick=()=>{try{applySessionState(session.decode(shareCode.value.trim()));shareStatus.textContent="Imported";}catch(error){shareStatus.textContent=error.message;}};
+document.getElementById("desktopCloseShare").onclick=()=>shareDialog.close();
+document.getElementById("desktopFullscreen").onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{document.getElementById("desktopFullscreen").title="Full screen unavailable in this browser";}};
