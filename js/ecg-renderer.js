@@ -71,10 +71,8 @@
       }
     } else {
       const margin = unit * 2.5;
-      const split = height * .67;
-      svg += strip(lead, lead, margin, unit * 3, width - margin * 2, split - unit * 3);
-      svg += `<path d="M0 ${split}H${width}" stroke="#e5919d" stroke-width="1"/>`;
-      svg += strip("II", "Rhythm strip II", margin, split + unit * 1.5, width - margin * 2, height - split - unit * 2.5, 0, 1);
+      const top = unit * 3;
+      svg += strip(lead, "Lead " + lead, margin, top, width - margin * 2, height - top - margin);
     }
     return svg;
   }

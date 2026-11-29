@@ -105,11 +105,27 @@ test("zoom and pan bound the viewport to the paper, with space around a zoomed-o
   nearly(overview.x, -65);
 });
 
+test("a single lead can pan across its paper at 100% without changing scale", () => {
+  const paperWidth = 870;
+  const visibleWidth = 370;
+  const start = ECG.viewportBox(paperWidth, 570, 1, 0, .5, visibleWidth);
+  const middle = ECG.viewportBox(paperWidth, 570, 1, .5, .5, visibleWidth);
+  const end = ECG.viewportBox(paperWidth, 570, 1, 1, .5, visibleWidth);
+  nearly(start.x, 0);
+  nearly(middle.x, 250);
+  nearly(end.x, 500);
+  for (const box of [start, middle, end]) {
+    assert.equal(box.width, visibleWidth);
+    assert.equal(box.y, 0);
+  }
+});
+
 test("the same screen grid unit is used at both viewport sizes", () => {
   const signal = create("normal");
-  const portrait = ECG.svgContents(signal, { width: 370, height: 570, unit: 4 });
+  const portrait = ECG.svgContents(signal, { width: 370, height: 570, unit: 4, lead: "V3" });
   const landscape = ECG.svgContents(signal, { width: 790, height: 290, unit: 4, layout: "overview" });
   for (const svg of [portrait, landscape]) assert.match(svg, /<pattern id="screen-small" width="4" height="4"/);
+  assert.deepEqual([...portrait.matchAll(/data-trace="([^"]+)"/g)].map(match => match[1]), ["V3"]);
   assert.equal([...landscape.matchAll(/data-trace=/g)].length, 12);
 });
 

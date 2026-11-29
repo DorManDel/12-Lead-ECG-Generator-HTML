@@ -138,3 +138,7 @@ body:not(:has(.app)) .glass-range { width: 100%; }
 
   .print-paper > svg { display: block; width: 267mm; height: 158mm; }
 }
+
+body.dark-mode #rhythm { color-scheme: dark; }
+#rhythm optgroup { color: var(--studio-ink); background-color: var(--studio-soft); }
+#rhythm option { color: var(--studio-ink); background-color: var(--studio-panel); }

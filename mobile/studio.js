@@ -7,6 +7,15 @@ const sheet = $("sheet");
 const graph = $("graphHolder");
 const svg = $("ecgSvg");
 const info = $("info");
+const pickers = {
+  lead: { trigger: $("leadPicker"), panel: $("leadOptions") },
+  rhythm: { trigger: $("rhythmPicker"), panel: $("rhythmOptions") }
+};
+const leadGroups = {
+  "Limb leads": ["I", "II", "III", "aVR", "aVL", "aVF"],
+  "Chest leads": ["V1", "V2", "V3", "V4", "V5", "V6"]
+};
+const leadLabel = lead => lead === "All" ? "12 leads" : "Lead " + lead;
 const options = ECG.rhythmProfiles;
 const noiseTypes = {
   clean: "Clean", baseline: "Baseline wander", muscle: "Muscle tremor",
@@ -61,6 +70,9 @@ let zoom = 1;
 let centerX = .5;
 let centerY = .5;
 let paperWidth = 0;
+let visibleWidth = 0;
+let atStart = true;
+let openPicker = "";
 let paperHeight = 0;
 let layout = { columns: 2, gain: 10 };
 let liveRange = null;
@@ -87,6 +99,7 @@ function setOrientation(value) {
   if (orientation !== value) fit();
   pointers.clear();
   closeWheel();
+  closePicker();
   orientation = value;
   $("device").classList.toggle("landscape", value === "landscape");
   app.classList.toggle("landscape", value === "landscape");
@@ -100,6 +113,7 @@ function setOrientation(value) {
 function setPanel(panel) {
   finishDrag?.();
   closeWheel();
+  closePicker();
   activePanel = panel;
   const isNav = panel === "nav";
   const isControls = panel === "controls";
@@ -131,6 +145,7 @@ function setPresenter(on) {
 function openInfo(title, content) {
   finishDrag?.();
   closeWheel();
+  closePicker();
   $("infoTitle").textContent = title;
   $("infoBody").innerHTML = content;
   if (!info.open) info.showModal();
@@ -247,7 +262,7 @@ function choosePreset(preset) {
   if (!Object.hasOwn(options, preset)) return;
   state = { preset, ...options[preset].defaults, noiseType: state.noiseType,
     noiseAmount: state.noiseAmount, seed: state.seed };
-  $("presetSelect").value = preset;
+  updatePicker("rhythm", preset, options[preset].label);
   drawControls();
   syncRate();
   updateSignal();
@@ -273,7 +288,7 @@ function updateSignal() {
 }
 
 function getSignal() {
-  return signal ??= ECG.createSignal(state, 0, 15000);
+  return signal ??= ECG.createSignal(state, 0, 24000);
 }
 
 function scheduleRender() {
@@ -286,22 +301,27 @@ function renderScreen() {
   const h = graph.clientHeight;
   if (!w || !h) return;
 
-  paperWidth = w;
-  paperHeight = h;
-  const overview = orientation === "landscape" || selectedLead === "All" || presenter;
+  const overview = selectedLead === "All";
   const columns = w < 580 ? 2 : 4;
   const unit = prefs.gridSize;
-  const laneHeight = overview ? h / (12 / columns) : h * .33;
+  const laneHeight = overview ? h / (12 / columns) : h * .65;
   const gain = prefs.screenGain === "auto"
     ? Math.min(10, Math.max(2, Math.floor((laneHeight * .44 / (unit * 1.45)) * 2) / 2))
     : Number(prefs.screenGain);
-  const rate = isAvailable("rate") ? " · " + state.rate + " BPM" : "";
-  $("statusBadge").textContent = (overview ? "12 leads" : "Lead " + selectedLead) + rate;
-  $("speedGain").textContent = `25 mm/s · ${gain} mm/mV`;
+
+  visibleWidth = w;
+  const { speed } = ECG.calibration;
+  // A single lead has another five seconds of paper to drag through at 100%.
+  paperWidth = overview ? w : w + 5 * speed * unit;
+  paperHeight = h;
+  $("graphTitle").textContent = leadLabel(selectedLead);
+  $("graphRate").hidden = !isAvailable("rate");
+  $("graphRate").textContent = state.rate + " BPM";
+  $("speedGain").textContent = `${speed} mm/s · ${gain} mm/mV`;
   $("clock").classList.toggle("on", prefs.clock && orientation === "landscape");
   layout = { columns: overview ? columns : 1, gain };
   svg.innerHTML = ECG.svgContents(getSignal(), {
-    width: w, height: h, unit, lead: selectedLead, layout: overview ? "overview" : "focus",
+    width: paperWidth, height: h, unit, lead: selectedLead, layout: overview ? "overview" : "focus",
     columns, screenGain: gain
   });
   applyViewport();
@@ -309,21 +329,24 @@ function renderScreen() {
 
 function applyViewport() {
   if (!paperWidth || !paperHeight) return;
-  const box = ECG.viewportBox(paperWidth, paperHeight, zoom, centerX, centerY);
+  const box = ECG.viewportBox(paperWidth, paperHeight, zoom, atStart ? 0 : centerX, centerY, visibleWidth);
+  graph.classList.toggle("is-pannable", paperWidth > box.width || paperHeight > box.height);
   centerX = box.centerX;
   centerY = box.centerY;
   svg.setAttribute("viewBox", [box.x, box.y, box.width, box.height].join(" "));
   const output = $("diagnostics");
   output.hidden = !prefs.diagnostics;
   if (prefs.diagnostics) {
-    output.textContent = `${orientation} · ${paperWidth}×${paperHeight} px · ${layout.columns} col · grid ${prefs.gridSize} px · zoom ${Math.round(zoom * 100)}%`;
+    output.textContent = `${orientation} · ${visibleWidth}×${paperHeight} px · ${layout.columns} col · grid ${prefs.gridSize} px · zoom ${Math.round(zoom * 100)}%`;
   }
 }
 
 function changeZoom(factor, anchorX = .5, anchorY = .5) {
   const next = Math.max(.75, Math.min(3, zoom * factor));
   const shift = 1 / zoom - 1 / next;
-  centerX += (anchorX - .5) * shift;
+  if (next === zoom) return;
+  atStart = false;
+  centerX += (anchorX - .5) * shift * visibleWidth / paperWidth;
   centerY += (anchorY - .5) * shift;
   zoom = next;
   applyViewport();
@@ -332,6 +355,7 @@ function changeZoom(factor, anchorX = .5, anchorY = .5) {
 function fit() {
   zoom = 1;
   centerX = centerY = .5;
+  atStart = true;
   applyViewport();
 }
 
@@ -354,7 +378,7 @@ function openPage(page) {
   if (page === "share") openShare();
   if (page === "manual") openInfo("Manual / Guide", `<p>Choose a rhythm preset. Open Waveform Controls to adjust wave heights, timing, widths or artifacts.</p>
     <p>Drag a slider for a live preview. The amber mark shows the preset's default. Use Reset to restore that value.</p>
-    <p>Tap a lead for a larger tracing. Pinch to zoom, or open Presenter for a full 12-lead view.</p>`);
+    <p>Choose a single lead or 12 leads in either orientation. Drag a single lead sideways to see more of the tracing. Presenter keeps the current selection.</p>`);
   if (page === "settings") openSettings();
   if (page === "about") openInfo("About & Contact", `<p>ECG Studio is an educational 12-lead ECG simulator by Dor Mandel.</p>
     <p><a href="https://github.com/DorManDel/12-Lead-ECG-Generator-HTML/issues">Send feedback on GitHub</a></p>`);
@@ -414,7 +438,7 @@ function importPreset(code) {
   if (Object.hasOwn(noiseTypes, payload.noise?.type)) candidate.noiseType = payload.noise.type;
   if (Number.isInteger(payload.seed) && payload.seed >= 0 && payload.seed <= 4294967295) candidate.seed = payload.seed;
   state = candidate;
-  $("presetSelect").value = preset;
+  updatePicker("rhythm", preset, options[preset].label);
   drawControls();
   syncRate();
   updateSignal();
@@ -508,7 +532,6 @@ $("presentBtn").onclick = () => setPresenter(true);
 $("presentExit").onclick = () => setPresenter(false);
 $("shareBtn").onclick = openShare;
 $("presetHelp").onclick = setPresetInfo;
-$("presetSelect").onchange = event => choosePreset(event.target.value);
 $("rateInput").oninput = event => {
   const value = event.target.valueAsNumber;
   if (value >= rateRange.min && value <= rateRange.max) setValue("rate", value);
@@ -520,6 +543,7 @@ $("rateInput").onchange = event => {
 $("rateDown").onclick = () => setValue("rate", state.rate - 1);
 $("rateUp").onclick = () => setValue("rate", state.rate + 1);
 $("wheelBtn").onclick = () => {
+  closePicker();
   if ($("wheel").classList.toggle("visible")) {
     $("wheel").inert = false;
     $("wheelBtn").setAttribute("aria-expanded", "true");
@@ -527,7 +551,9 @@ $("wheelBtn").onclick = () => {
 };
 document.addEventListener("pointerdown", event => {
   if ($("wheel").classList.contains("visible") && !event.target.closest("#wheel, #wheelBtn")) closeWheel();
+  dismissPickerOutside(event.target);
 });
+document.addEventListener("focusin", event => dismissPickerOutside(event.target));
 $("wheelPrev").onclick = () => setValue("rate", state.rate + 1);
 $("wheelNext").onclick = () => setValue("rate", state.rate - 1);
 $("wheel").addEventListener("touchstart", event => { wheelY = event.touches[0].clientY; }, { passive: true });
@@ -545,23 +571,28 @@ for (const id of ["rateInput", "wheel"]) {
 $("zoomMinus").onclick = () => changeZoom(.8);
 $("zoomPlus").onclick = () => changeZoom(1.25);
 $("zoomReset").onclick = fit;
-$("leadChips").onclick = event => {
-  const chip = event.target.closest("[data-lead]");
-  if (!chip) return;
-  if (selectedLead !== chip.dataset.lead) fit();
-  selectedLead = chip.dataset.lead;
-  $("leadChips").querySelectorAll("button").forEach(button => {
-    button.classList.toggle("selected", button === chip);
-    button.setAttribute("aria-pressed", String(button === chip));
-  });
+function chooseLead(lead) {
+  if (selectedLead !== lead) fit();
+  selectedLead = lead;
+  updatePicker("lead", lead, leadLabel(lead));
   scheduleRender();
-};
+}
 $("themeToggle").onclick = () => setTheme(prefs.theme === "dark" ? "light" : "dark");
 $("clockToggle").checked = prefs.clock;
 $("clockToggle").onchange = event => { prefs.clock = event.target.checked; savePrefs(); scheduleRender(); };
 $("nav").querySelectorAll("[data-go]").forEach(button => button.onclick = () => openPage(button.dataset.go));
 document.addEventListener("keydown", event => {
   if (event.key !== "Escape" || info.open) return;
+  if (openPicker) {
+    event.preventDefault();
+    closePicker(true);
+    return;
+  }
+  if ($("wheel").classList.contains("visible")) {
+    closeWheel();
+    $("wheelBtn").focus();
+    return;
+  }
   if (presenter) setPresenter(false);
   else if (activePanel) setPanel("");
   closeWheel();
@@ -584,7 +615,8 @@ graph.addEventListener("pointermove", event => {
   if (!previous) return;
   pointers.set(event.pointerId, event);
   if (pointers.size === 1) {
-    if (zoom <= 1 || !paperWidth || !paperHeight) return;
+    if (!graph.classList.contains("is-pannable")) return;
+    atStart = false;
     centerX -= (event.clientX - previous.clientX) / (paperWidth * zoom);
     centerY -= (event.clientY - previous.clientY) / (paperHeight * zoom);
     applyViewport();
@@ -610,19 +642,76 @@ graph.addEventListener("wheel", event => {
   changeZoom(event.deltaY < 0 ? 1.1 : 1 / 1.1, (event.clientX - rect.left) / rect.width, (event.clientY - rect.top) / rect.height);
 }, { passive: false });
 
-const leadOrder = ["II", "I", "All", "III", "aVR", "aVL", "aVF", "V1", "V2", "V3", "V4", "V5", "V6"];
-$("leadChips").innerHTML = leadOrder.map(lead => `<button type="button" class="chip${lead === "II" ? " selected" : ""}"
-  data-lead="${lead}" aria-pressed="${lead === "II"}">${lead === "All" ? "12 leads" : lead}</button>`).join("");
-const select = $("presetSelect");
-for (const [id, profile] of Object.entries(options)) {
-  let group = Array.from(select.children).find(element => element.label === profile.group);
-  if (!group) {
-    group = document.createElement("optgroup");
-    group.label = profile.group;
-    select.append(group);
+function updatePicker(kind, value, label) {
+  const { trigger, panel } = pickers[kind];
+  $(kind + "Value").textContent = label;
+  trigger.title = label;
+  for (const button of panel.querySelectorAll("button")) {
+    button.setAttribute("aria-pressed", String(button.dataset.value === value));
   }
-  group.append(new Option(profile.label, id));
 }
+
+function closePicker(restoreFocus = false) {
+  if (!openPicker) return;
+  const { trigger, panel } = pickers[openPicker];
+  panel.hidden = true;
+  trigger.setAttribute("aria-expanded", "false");
+  openPicker = "";
+  if (restoreFocus) trigger.focus({ preventScroll: true });
+}
+
+function dismissPickerOutside(target) {
+  if (!openPicker) return;
+  const { trigger, panel } = pickers[openPicker];
+  if (!trigger.contains(target) && !panel.contains(target)) closePicker();
+}
+
+function setupPicker(kind, choose) {
+  const { trigger, panel } = pickers[kind];
+  trigger.onclick = () => {
+    if (openPicker === kind) return closePicker(true);
+    closePicker();
+    closeWheel();
+    openPicker = kind;
+    panel.hidden = false;
+    trigger.setAttribute("aria-expanded", "true");
+    const current = panel.querySelector('[aria-pressed="true"]');
+    if (current) {
+      panel.scrollTop = Math.max(0, current.offsetTop - panel.clientHeight / 2 + current.offsetHeight / 2);
+      current.focus({ preventScroll: true });
+    }
+  };
+  panel.addEventListener("click", event => {
+    const choice = event.target.closest("button[data-value]");
+    if (!choice) return;
+    if (choice.getAttribute("aria-pressed") !== "true") choose(choice.dataset.value);
+    closePicker(true);
+  });
+  panel.addEventListener("keydown", event => {
+    if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const buttons = Array.from(panel.querySelectorAll("button"));
+    const index = buttons.indexOf(document.activeElement);
+    const distance = event.key === "ArrowUp" || event.key === "ArrowLeft" ? -1 : 1;
+    const next = event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1
+      : Math.min(buttons.length - 1, Math.max(0, index + distance));
+    buttons[next]?.focus();
+  });
+}
+
+pickers.lead.panel.innerHTML = `<button type="button" data-value="All">12 leads</button>` + Object.entries(leadGroups).map(([group, leads]) =>
+  `<section><h3>${group}</h3><div class="lead-options-grid">${leads.map(lead =>
+    `<button type="button" data-value="${lead}" aria-label="Lead ${lead}">${lead}</button>`).join("")}</div></section>`).join("");
+const rhythmGroups = new Map();
+for (const [id, profile] of Object.entries(options)) {
+  if (!rhythmGroups.has(profile.group)) rhythmGroups.set(profile.group, []);
+  rhythmGroups.get(profile.group).push(`<button type="button" data-value="${id}">${profile.label}</button>`);
+}
+pickers.rhythm.panel.innerHTML = Array.from(rhythmGroups, ([group, items]) =>
+  `<section><h3>${group}</h3>${items.join("")}</section>`).join("");
+setupPicker("lead", chooseLead);
+setupPicker("rhythm", choosePreset);
+chooseLead(selectedLead);
 const updateClock = () => { $("clock").textContent = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }); };
 updateClock();
 setInterval(updateClock, 5000);

@@ -31,6 +31,7 @@
  <symbol id="i-zoom-in" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m15 15 5 5m-10-13v6m-3-3h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
  <symbol id="i-zoom-out" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m15 15 5 5m-13-10h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
  <symbol id="i-wheel" viewBox="0 0 24 24"><path d="m9 6 3-3 3 3m-6 12 3 3 3-3m-7-6h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+ <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
 <main class="lab">
  <header class="lab-header"><h1>ECG Studio</h1><p>Mobile layout preview</p></header>
@@ -38,11 +39,39 @@
  <div class="lab-layout">
   <div class="device-stage"><div id="device" class="device"><section id="app" class="app" lang="en" dir="ltr" aria-label="ECG Studio">
    <header class="app-bar"><button id="menuBtn" class="icon-btn hamburger" type="button" aria-label="Open menu" aria-expanded="false"><i></i><i></i><i></i></button><div class="brand"><img class="brand-mark" src="../assets/icon-try.png" alt=""><div class="brand-txt"><strong>ECG Studio</strong><small>Educational 12-Lead Generator</small></div></div><span id="clock" class="clock">12:00</span><button id="shareBtn" class="icon-btn quiet" type="button" data-title="Share configuration" aria-label="Share configuration"><svg><use href="#i-share"/></svg></button><button id="presentBtn" class="icon-btn" type="button" data-title="Presenter / fullscreen" aria-label="Presenter"><svg><use href="#i-expand"/></svg></button></header>
-   <div class="graph-status"><span id="speedGain">25 mm/s · 10 mm/mV</span><span class="badge" id="statusBadge">Lead II · 75 BPM</span></div>
-   <div id="graphHolder" class="graph-holder"><svg id="ecgSvg" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" aria-label="Demonstration 12 lead ECG vector tracing"></svg><div class="graph-overlay"><button type="button" id="zoomMinus" aria-label="Zoom out"><svg aria-hidden="true"><use href="#i-zoom-out"/></svg></button><button type="button" id="zoomPlus" aria-label="Zoom in"><svg aria-hidden="true"><use href="#i-zoom-in"/></svg></button><button type="button" id="zoomReset" aria-label="Fit ECG to view"><svg width="13" height="13" style="display:inline-block;vertical-align:middle" viewBox="0 0 24 24"><use href="#i-fit"/></svg></button></div><div class="graph-tag">Synthetic ECG</div><output id="diagnostics" class="diagnostics" hidden></output></div>
-   <div class="nav-chip-row" id="leadChips"><button class="chip selected" data-lead="II" type="button">II</button><button class="chip" data-lead="I" type="button">I</button><button class="chip" data-lead="V1" type="button">V1</button><button class="chip" data-lead="V2" type="button">V2</button><button class="chip" data-lead="V3" type="button">V3</button><button class="chip" data-lead="V4" type="button">V4</button><button class="chip" data-lead="All" type="button">12 leads</button></div>
-   <div class="quickbar"><div class="select-wrap"><select id="presetSelect" aria-label="Rhythm preset"></select><button id="presetHelp" class="icon-btn quiet" type="button" aria-label="Preset explanation" title="What is this rhythm?"><svg><use href="#i-info"/></svg></button></div><div class="rate-wrap"><button id="rateDown" class="spin-btn" type="button" aria-label="Decrease BPM">−</button><input id="rateInput" type="number" min="1" max="300" step="1" value="75" aria-label="BPM / heart rate" inputmode="numeric"><button id="rateUp" class="spin-btn" type="button" aria-label="Increase BPM">+</button><button id="wheelBtn" class="icon-btn quiet" type="button" title="Open number wheel" aria-label="Open BPM wheel"><svg aria-hidden="true"><use href="#i-wheel"/></svg></button></div><button id="waveBtn" type="button" class="quick-edit" title="Waveform controls" aria-label="Waveform controls"><svg><use href="#i-wave"/></svg></button></div>
-   <button id="presentExit" class="presenter-exit close-icon" type="button" aria-label="Exit Presenter"><svg><use href="#i-close"/></svg></button>
+   <header class="graph-status">
+    <div class="graph-heading">
+     <h2 id="graphTitle">Lead II</h2>
+     <p id="graphMeta"><span id="graphRate">75 BPM</span><span id="speedGain">25 mm/s · 10 mm/mV</span></p>
+    </div>
+    <div class="graph-tools" role="group" aria-label="Graph zoom">
+     <button type="button" id="zoomMinus" aria-label="Zoom out"><svg aria-hidden="true"><use href="#i-zoom-out"/></svg></button>
+     <button type="button" id="zoomPlus" aria-label="Zoom in"><svg aria-hidden="true"><use href="#i-zoom-in"/></svg></button>
+     <button type="button" id="zoomReset" aria-label="Fit ECG to view"><svg aria-hidden="true"><use href="#i-fit"/></svg></button>
+     <button id="presentExit" class="presenter-exit close-icon" type="button" aria-label="Exit Presenter"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+   </header>
+   <div id="graphHolder" class="graph-holder">
+    <svg id="ecgSvg" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="graphTitle" aria-describedby="graphMeta"></svg>
+    <div class="graph-tag">Synthetic ECG</div><output id="diagnostics" class="diagnostics" hidden></output>
+   </div>
+   <div class="quickbar">
+    <div class="picker lead-picker">
+     <button type="button" id="leadPicker" class="picker-trigger" aria-label="Select leads" aria-describedby="leadValue" aria-controls="leadOptions" aria-expanded="false" title="Select leads">
+      <span id="leadValue">Lead II</span><svg aria-hidden="true"><use href="#i-chevron"/></svg>
+     </button>
+     <div id="leadOptions" class="picker-options" role="group" aria-label="Available leads" hidden></div>
+    </div>
+    <div class="picker rhythm-picker">
+     <div class="select-wrap">
+      <button type="button" id="rhythmPicker" class="picker-trigger" aria-label="Rhythm preset" aria-describedby="rhythmValue" aria-controls="rhythmOptions" aria-expanded="false" title="Rhythm preset">
+       <span id="rhythmValue">Normal sinus rhythm</span><svg aria-hidden="true"><use href="#i-chevron"/></svg>
+      </button>
+      <button id="presetHelp" class="icon-btn quiet" type="button" aria-label="Preset explanation" title="What is this rhythm?"><svg aria-hidden="true"><use href="#i-info"/></svg></button>
+     </div>
+     <div id="rhythmOptions" class="picker-options" role="group" aria-label="Available rhythm presets" hidden></div>
+    </div>
+    <div class="rate-wrap"><button id="rateDown" class="spin-btn" type="button" aria-label="Decrease BPM">−</button><input id="rateInput" type="number" min="1" max="300" step="1" value="75" aria-label="BPM / heart rate" inputmode="numeric"><button id="rateUp" class="spin-btn" type="button" aria-label="Increase BPM">+</button><button id="wheelBtn" class="icon-btn quiet" type="button" title="Open number wheel" aria-label="Open BPM wheel"><svg aria-hidden="true"><use href="#i-wheel"/></svg></button></div><button id="waveBtn" type="button" class="quick-edit" title="Waveform controls" aria-label="Waveform controls"><svg><use href="#i-wave"/></svg></button></div>
    <div id="wheel" class="wheel" inert role="group" aria-label="BPM number wheel"><button id="wheelPrev" type="button">↑ <span id="wheelPrevV">76</span></button><div id="wheelValue" tabindex="0">75</div><button id="wheelNext" type="button">↓ <span id="wheelNextV">74</span></button></div>
    <div id="backdrop" class="backdrop"></div>
    <nav id="nav" class="navigation" aria-label="Site navigation" inert><div class="nav-head"><strong>ECG Studio</strong><button id="navClose" class="icon-btn quiet close-icon" type="button" aria-label="Close menu"><svg><use href="#i-close"/></svg></button></div><div class="nav-scroller">
