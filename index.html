@@ -38,7 +38,9 @@
   <link rel="stylesheet" href="style.clean.css" />
   <link rel="stylesheet" href="style.theme.css" />
   <script>
-    if (new URLSearchParams(location.search).get("view") !== "desktop") {
+    const requestedView = new URLSearchParams(location.search).get("view");
+    const mobileDevice = matchMedia("(max-width: 650px), (max-width: 1100px) and (max-height: 600px) and (pointer: coarse)").matches;
+    if (requestedView === "mobile" || (requestedView !== "desktop" && mobileDevice)) {
       location.replace(new URL("mobile/", location.href));
     }
   </script>
