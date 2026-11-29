@@ -247,7 +247,8 @@ function applyPrefsToUI() {
   controls.gridOpacitySlider.value = prefs.gridOpacity;
 
   controls.heartRate.value = prefs.heartRate;
-  controls.rhythm.value = Object.hasOwn(window.ECG.rhythmProfiles, prefs.rhythm) ? prefs.rhythm : "normal";
+  prefs.rhythm = Object.hasOwn(window.ECG.rhythmProfiles, prefs.rhythm) ? prefs.rhythm : "normal";
+  controls.rhythm.value = prefs.rhythm;
   controls.noiseLevel.value = prefs.noiseLevel;
   controls.noiseType.value = prefs.noiseType;
   for (const key of extraFields) document.getElementById("extra-"+key).value = prefs[key];
@@ -326,7 +327,12 @@ function updateHeartRateHint() {
   controls.recommendedHrBtn.disabled = profile.rate === null;
   controls.heartRateHint.textContent = profile.rate === null ? "No organized heart rate" : "Preset default: " + profile.rate + " BPM";
   const state = desktopState();
-  for (const [id,key] of Object.entries(waveFields)) document.getElementById(id).disabled = !session.available(state,key);
+  for (const [id,key] of Object.entries(waveFields)) {
+    const input = document.getElementById(id);
+    input.disabled = !session.available(state,key);
+    const reset = input.closest("label").querySelector(".desktop-wave-reset");
+    if(reset) reset.disabled = input.disabled;
+  }
   controls.noiseLevel.disabled = !session.available(state,"noiseAmount");
   document.getElementById("extra-atrialRate").closest("label").hidden = profile.pattern !== "dissociated";
 }
@@ -634,7 +640,7 @@ function drawAllLeads(shouldReadUI = true) {
   for (const lane of lanes) drawLead(lane, viewGain);
   drawCalibrationPulse(20, marginY + (desktopLead === "All" ? leadHeight - 34 : 780) * .57, viewGain);
   document.getElementById("desktopGain").textContent = `Display gain: ${viewGain.toFixed(1)} mm/mV`;
-  canvas.setAttribute("aria-label", prefs.rightSided ? "Right-sided 12-lead ECG" : "Standard 12-lead ECG");
+  canvas.setAttribute("aria-label", desktopLead !== "All" ? "Lead "+desktopLead : prefs.rightSided ? "Right-sided 12-lead ECG" : "Standard 12-lead ECG");
 
   drawWatermark();
   desktopGuide?.refresh();
@@ -939,6 +945,7 @@ function showDesktopTip(anchor) {
   const { education } = window.ECG;
   const profile = getProfile(controls.rhythm.value);
   const settings = {
+    atrialRate: ["Atrial rate", session.controls.atrialRate.help],
     heart: ["Heart rate", "Adjusts the simulated beat rate in BPM. " + education.presetHint(profile)],
     recommended: ["Recommended", education.presetHint(profile) + " This resets the simulator's BPM for the current rhythm."],
     rhythm: [profile.label, profile.description + " " + education.presetHint(profile)],
@@ -995,7 +1002,7 @@ for(const [id,key] of Object.entries(waveFields)){
   const input=document.getElementById(id);
   for(const eventName of ["focus","pointerdown","input"])input.addEventListener(eventName,()=>indicateDesktopWave(key));
   const label=input.closest("label"),reset=document.createElement("button");
-  reset.type="button";reset.className="desktop-wave-reset";reset.textContent="↺";reset.title="Reset "+session.controls[key].label;
+  reset.type="button";reset.disabled=input.disabled;reset.className="desktop-wave-reset";reset.textContent="↺";reset.title="Reset "+session.controls[key].label;
   reset.addEventListener("click",()=>{if(input.disabled)return;input.value=desktopDefault(key);liveUpdateSettings();updateDrawerLabels();indicateDesktopWave(key);});
   label.querySelector(".drawer-label").append(reset);
 }
