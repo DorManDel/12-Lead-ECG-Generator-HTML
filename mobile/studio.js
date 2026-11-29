@@ -31,7 +31,7 @@ const gridSizes = [3, 4, 5, 6];
 const screenGains = ["auto", "2.5", "5", "10"];
 const prefs = { rightSided: false, theme: "dark", clock: false, gridSize: 4, screenGain: "auto", diagnostics: false };
 try {
-  const previous = JSON.parse(localStorage.getItem("ecg-v2-ux-prefs") || "{}");
+  const previous = JSON.parse(localStorage.getItem(window.ECGLayout.storageKey("ecg-v2-ux-prefs")) || "{}");
   prefs.theme = previous.theme === "light" ? "light" : "dark";
   prefs.clock = previous.clock === true;
   prefs.rightSided = previous.rightSided === true;
@@ -69,7 +69,7 @@ let guide = null;
 let includeRhythmOnPrint = false;
 
 function savePrefs() {
-  try { localStorage.setItem("ecg-v2-ux-prefs", JSON.stringify(prefs)); } catch {}
+  try { localStorage.setItem(window.ECGLayout.storageKey("ecg-v2-ux-prefs"), JSON.stringify(prefs)); } catch {}
 }
 
 function setTheme(theme) {
@@ -871,4 +871,17 @@ setTheme(prefs.theme);
 setOrientation(orientationQuery.matches ? "landscape" : "portrait");
 orientationQuery.addEventListener("change", event => setOrientation(event.matches ? "landscape" : "portrait"));
 choosePreset("normal");
+const handoff=window.ECGLayout.takeHandoff();
+if(handoff)try{
+  const incoming=ECG.session.decode(handoff.code);
+  prefs.rightSided=handoff.rightSided===true;
+  drawLeadPicker();
+  const allowed=["All",...ECG.leadOrder(prefs.rightSided)];
+  chooseLead(allowed.includes(handoff.lead)?handoff.lead:"All");
+  setTheme(handoff.theme==="light"?"light":"dark");
+  state=incoming;
+  updatePicker("rhythm",state.preset,options[state.preset].label);
+  drawControls();syncRate();updateSignal();
+}catch(error){console.warn("Unable to restore layout session",error);choosePreset("normal");}
+window.ECGLayout.registerCapture(()=>({code:ECG.session.encode(state),rightSided:prefs.rightSided,theme:prefs.theme,lead:selectedLead}));
 new ResizeObserver(scheduleRender).observe(graph);

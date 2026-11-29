@@ -373,3 +373,5 @@ Release V1 polish: the guide's extra learning resources are grouped under a sing
 Desktop compatibility: the classic desktop layout is again the default on large screens. It now uses the same Lead Explorer, shared ECG1-compatible preset schema, full artifact selector, independent wave widths, atrial rate, lead picker, and active wave reference. Browser/phone parity is subject to visual acceptance testing; desktop page-scale/gesture behavior is layout-specific.
 
 Desktop polish: the duplicate footer attribution is removed; attribution within the ECG canvas and printed SVG remains. Both device layouts share the ECG1 session schema.
+
+Responsive routing v3: automatic layout is recalculated on viewport resize, including DevTools emulation; compact <=760px or coarse/no-hover or <=1100px and <=520px tall selects mobile. Both pages auto-route in either direction. Explicit `?view=desktop`, `?view=mobile`, and `?view=preview` pin the layout. Automatic switches transfer the ECG1 waveform, lead, side and theme in tab-scoped session storage; zoom and open dialogs are not transferred. Development snapshot preferences use separate keys.

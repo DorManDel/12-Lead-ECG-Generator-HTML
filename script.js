@@ -147,7 +147,7 @@ const DEFAULT_PREFS = {
   tWidthScale: 120
 };
 
-const STORAGE_KEY = "dor_ecg_generator_prefs_v2";
+const STORAGE_KEY = window.ECGLayout.storageKey("dor_ecg_generator_prefs_v2");
 
 let prefs = { ...DEFAULT_PREFS };
 let desktopLead = "All";
@@ -924,7 +924,15 @@ if (assertRequiredElements()) {
   }
   loadPrefs();
   applyPrefsToUI();
-  drawAllLeads(false);
+  const handoff=window.ECGLayout.takeHandoff();
+  if(handoff)try{
+    const incoming=session.decode(handoff.code);
+    prefs.rightSided=handoff.rightSided===true;
+    prefs.darkMode=handoff.theme==="dark";
+    desktopLead=handoff.lead||"All";
+    applySessionState(incoming);
+  }catch{drawAllLeads(false);}else drawAllLeads(false);
+  window.ECGLayout.registerCapture(()=>({code:session.encode(desktopState()),rightSided:prefs.rightSided,theme:prefs.darkMode?"dark":"light",lead:desktopLead}));
 }
 
 /* #endregion */

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr">
+<html lang="en" dir="ltr" data-layout="desktop">
 
 <head>
   <meta charset="UTF-8" />
@@ -38,13 +38,7 @@
   <link rel="stylesheet" href="style.clean.css" />
   <link rel="stylesheet" href="style.theme.css" />
   <link rel="stylesheet" href="style.desktop-extras.css?v=studio-v1-desktop-2" />
-  <script>
-    const requestedView = new URLSearchParams(location.search).get("view");
-    const mobileDevice = matchMedia("(pointer: coarse) and (hover: none)").matches;
-    if (requestedView === "mobile" || (requestedView !== "desktop" && mobileDevice)) {
-      location.replace(new URL("mobile/?view=mobile", location.href));
-    }
-  </script>
+  <script src="js/ecg-layout.js?v=3"></script>
 </head>
 
 <body>
@@ -485,7 +479,7 @@
   <script src="js/ecg-session.js"></script>
   <script src="mobile/lead-explorer.js"></script>
   <dialog id="desktopShareDialog" class="desktop-print-options"><h3>Share preset code</h3><textarea id="desktopShareCode" rows="5" aria-label="Preset code"></textarea><div class="print-actions"><button id="desktopCopyCode" type="button">Copy</button><button id="desktopImportCode" type="button">Import</button><button id="desktopCloseShare" type="button">Close</button></div><p id="desktopShareStatus" role="status"></p></dialog>
-  <script src="script.js?v=studio-v1-desktop-2"></script>
+  <script src="script.js?v=studio-v1-responsive-3"></script>
 
 </body>
 
