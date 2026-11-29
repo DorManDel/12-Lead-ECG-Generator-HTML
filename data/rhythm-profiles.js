@@ -1,6 +1,15 @@
+/* Shared engine installer: browser compatibility + independent CommonJS instances. */
+(function (install) {
+  "use strict";
+  if (typeof module === "object" && module.exports) module.exports = install;
+  else {
+    window.ECG = window.ECG || {};
+    install(window.ECG);
+  }
+})(function (ECG) {
+  "use strict";
 /* Synthetic teaching examples. Rates and shape modifiers are editable model inputs. */
-window.ECG = window.ECG || {};
-window.ECG.rateRange = Object.freeze({ min: 1, max: 300 });
+ECG.rateRange = Object.freeze({ min: 1, max: 300 });
 
 {
   const groups = {
@@ -49,7 +58,7 @@ window.ECG.rateRange = Object.freeze({ min: 1, max: 300 });
     }
   };
 
-  window.ECG.rhythmProfiles = Object.fromEntries(Object.entries(groups).flatMap(([group, profiles]) =>
+  ECG.rhythmProfiles = Object.fromEntries(Object.entries(groups).flatMap(([group, profiles]) =>
     Object.entries(profiles).map(([id, [label, rate, pattern, description, overrides]]) => {
       const defaults = { rate: rate ?? 75, atrialRate: 80, pr: 160, p: 100, q: 100, r: 100, s: 100,
         tw: 100, pwidth: 95, qwidth: 100, rwidth: 100, swidth: 100, qrs: 90, twidth: 120, noiseAmount: 0, ...overrides };
@@ -57,3 +66,4 @@ window.ECG.rateRange = Object.freeze({ min: 1, max: 300 });
     })
   ));
 }
+});

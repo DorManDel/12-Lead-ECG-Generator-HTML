@@ -1,26 +1,34 @@
+/* Shared engine installer: browser compatibility + independent CommonJS instances. */
+(function (install) {
+  "use strict";
+  if (typeof module === "object" && module.exports) module.exports = install;
+  else {
+    window.ECG = window.ECG || {};
+    install(window.ECG);
+  }
+})(function (ECG) {
+  "use strict";
 /* ============================================================
    ECG LEAD CONFIGURATION
 ============================================================ */
 
-window.ECG = window.ECG || {};
-
-window.ECG.leads = [
+ECG.leads = [
   "I", "aVR", "V1", "V4",
   "II", "aVL", "V2", "V5",
   "III", "aVF", "V3", "V6"
 ];
 
-window.ECG.chestLeadNames = function chestLeadNames(rightSided = false) {
+ECG.chestLeadNames = function chestLeadNames(rightSided = false) {
   return ["V1", "V2", ...[3, 4, 5, 6].map(number => "V" + number + (rightSided ? "R" : ""))];
 };
-window.ECG.leadOrder = function leadOrder(rightSided = false, columns = 4) {
-  const chest = window.ECG.chestLeadNames(rightSided);
+ECG.leadOrder = function leadOrder(rightSided = false, columns = 4) {
+  const chest = ECG.chestLeadNames(rightSided);
   if (columns === 2) return ["I", "II", "III", "aVR", "aVL", "aVF"].flatMap((lead, index) => [lead, chest[index]]);
-  return window.ECG.leads.map(lead => /^V[1-6]$/.test(lead) ? chest[Number(lead[1]) - 1] : lead);
+  return ECG.leads.map(lead => /^V[1-6]$/.test(lead) ? chest[Number(lead[1]) - 1] : lead);
 };
 
 /* Independent component axes. The limb leads are derived from I and II. */
-window.ECG.leadShape = {
+ECG.leadShape = {
   I:   [0.70, 0.68, 0.74, 0.70, 0.68],
   II:  [1.00, 1.00, 1.00, 1.00, 1.00],
   V1:  [-0.28, 0.03, 0.20, 1.65, -0.30],
@@ -35,6 +43,7 @@ window.ECG.leadShape = {
   V5R: [0.10, 0.05, 0.22, 1.10, 0.22],
   V6R: [0.22, 0.05, 0.18, 0.92, 0.30]
 };
-window.ECG.limbLeadMix = {
+ECG.limbLeadMix = {
   III: [-1, 1], aVR: [-0.5, -0.5], aVL: [1, -0.5], aVF: [-0.5, 1]
 };
+});

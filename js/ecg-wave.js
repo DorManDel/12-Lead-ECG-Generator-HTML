@@ -1,6 +1,15 @@
+/* Shared engine installer: browser compatibility + independent CommonJS instances. */
+(function (install) {
+  "use strict";
+  if (typeof module === "object" && module.exports) module.exports = install;
+  else {
+    window.ECG = window.ECG || {};
+    install(window.ECG);
+  }
+})(function (ECG) {
+  "use strict";
 /* Morphology uses compact pulses with amplitudes in mV and durations in ms. */
-(() => {
-  const ECG = window.ECG;
+
   const tau = 2 * Math.PI;
 
   function lastEventBefore(events, time) {
@@ -151,4 +160,4 @@
   }
 
   ECG.createSignal = createSignal;
-})();
+});

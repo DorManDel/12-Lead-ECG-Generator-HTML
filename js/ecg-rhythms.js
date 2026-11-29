@@ -1,6 +1,15 @@
+/* Shared engine installer: browser compatibility + independent CommonJS instances. */
+(function (install) {
+  "use strict";
+  if (typeof module === "object" && module.exports) module.exports = install;
+  else {
+    window.ECG = window.ECG || {};
+    install(window.ECG);
+  }
+})(function (ECG) {
+  "use strict";
 /* Timeline events use milliseconds, independent of paper size and zoom. */
-(() => {
-  const ECG = window.ECG;
+
 
   function seededRandom(seed) {
     let state = seed >>> 0;
@@ -78,4 +87,4 @@
   }
 
   ECG.rhythmTimeline = rhythmTimeline;
-})();
+});
