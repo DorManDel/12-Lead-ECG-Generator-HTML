@@ -17,8 +17,9 @@
     let capture, timer, navigating=false;
     const mode=()=>new URLSearchParams(win.location.search).get("view");
     const storageKey=name=>base.pathname.includes("/dev/engine/")?"ecg-preview:"+base.pathname+":"+name:name;
+    const resolvedView=()=>desiredView(mode(),media.matches);
     function check(){
-      const requested=mode(),next=desiredView(requested,media.matches);
+      const requested=mode(),next=resolvedView();
       if(navigating||next===current)return;
       const dest=new URL(next==="mobile"?"mobile/":"./",base);
       dest.search=win.location.search;
@@ -44,7 +45,7 @@
         const handoff=JSON.parse(raw);
         return handoff.target===current&&Date.now()-handoff.at<30000?handoff.value:null;
       }catch{return null;}
-    },storageKey};
+    },storageKey,resolvedView};
   }
   return {desiredView,query,attach};
 });

@@ -475,7 +475,8 @@ function openPage(page) {
   }
   if (page === "settings") openSettings();
   if (page === "about") openInfo("About & Contact", `<p>ECG Studio is an educational 12-lead ECG simulator by Dor Mandel.</p>
-    <p><a href="https://github.com/DorManDel/12-Lead-ECG-Generator-HTML/issues">Send feedback on GitHub</a></p>`);
+    <p><a href="../feedback/" target="_blank" rel="noopener">Share feedback</a></p>
+    <p><a href="https://github.com/DorManDel/12-Lead-ECG-Generator-HTML/issues">Report a bug on GitHub</a></p>`);
 }
 
 function openSettings() {
