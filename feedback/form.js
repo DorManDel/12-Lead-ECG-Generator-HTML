@@ -141,10 +141,14 @@
     form.hidden = false;
     (form.querySelector("input:checked") || form.elements.comment).focus();
   });
+  const available = preview || Boolean(endpoint);
+  byId("feedback-intro").hidden = !available;
+  byId("feedback-unavailable").hidden = available;
+  form.hidden = !available;
   byId("preview-tag").hidden = !preview;
   byId("insights-link").hidden = !preview;
   byId("submit-note").textContent = preview ? "Preview only. Your answers stay on this page." :
-    endpoint ? "ECG Studio uses your optional email only to reply." : "Feedback delivery is not configured yet.";
+    "ECG Studio uses your optional email only to reply.";
   if (preview) submit.textContent = "Try submission";
   submit.disabled = !preview && !endpoint;
 })();

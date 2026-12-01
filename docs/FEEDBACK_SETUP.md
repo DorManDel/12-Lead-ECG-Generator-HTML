@@ -1,12 +1,12 @@
 # Activate ECG Studio feedback and traffic reporting
 
-The GitHub Pages release is a static site. This change links a shared form from mobile **About & Contact** and the desktop **Manual**. The form runs independently in a new tab so the current simulator session stays open. The private review uses the same form code with simulated delivery.
+The GitHub Pages release is a static site. This change links a shared form from the mobile menu directly below **Manual / Guide** and the desktop chart toolbar. The existing About & Contact and Manual links are also available. The form runs independently in a new tab so the current simulator session stays open. The private review uses the same form code with simulated delivery.
 
 ## Feedback
 
 1. Create an owner-managed form in [Formspree](https://formspree.io/) and verify its notification address. Use the public form ID from its `https://formspree.io/f/…` endpoint as `feedbackFormId` in `js/site-services.js`.
-2. Keep the Formspree submissions dashboard and any linked Sheet private. If your Formspree plan offers the [Google Sheets integration](https://help.formspree.io/articles/plugins/use-google-sheets-to-send-your-submissions-to-a-spreadsheet), attach a dedicated Sheet. The direct Forms-to-Sheets alternative uses the Google Forms interface.
-3. Send a synthetic test from the production-like build. Verify the provider recorded it, the optional reply address works, and the owner notification arrives with the expected subject. Verify a second mobile submission with every optional field blank. Turn on the delivery option only after verifying the target inbox and storage.
+2. Keep the Formspree submissions dashboard and any linked Sheet private. On an eligible plan, [connect the Google Sheets plugin](https://help.formspree.io/articles/plugins/use-google-sheets-to-send-your-submissions-to-a-spreadsheet) and authorize it with the owner’s Google account. Formspree creates the destination spreadsheet. Move that original file into **ChatGPT / ECG Generator**, preserving its access, then send another test submission to confirm new rows still arrive. The direct Forms-to-Sheets alternative uses the Google Forms interface.
+3. Send a synthetic test from the production-like build. Verify the provider recorded it, the optional reply address works, and the owner notification arrives with the expected subject. Verify a second mobile submission with every optional field blank. Keep the production ID unset until the target inbox and storage are verified. While it is unset, the feedback page offers a GitHub Issues link.
 
 The real form sends ratings, optional role, optional comment and optional reply address. Each event includes the project name. Omitted ratings are absent; Not sure remains explicit. Avoid including reply addresses in aggregate dashboards. The client keeps answers available when delivery cannot be confirmed. A timeout may occur after the provider accepted the request.
 
