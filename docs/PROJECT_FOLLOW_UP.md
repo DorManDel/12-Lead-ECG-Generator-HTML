@@ -16,7 +16,7 @@
 ## Feedback proposal
 
 - Add **Share feedback** to mobile **About & Contact** and the corresponding desktop information entry. Keep **Report a bug on GitHub** as a secondary link.
-- Use five one-tap options with subtle red-to-green accents and a neutral **Not sure** option. Keep each rating unselected by default. The four metrics cover device layout, ease of use, learning value and waveform realism. Offer a short comment and a collapsed optional role. Allow anonymous submission without sign-in; an optional reply email is only for people who request a response. Ask for the rhythm or lead in trace reports, and leave out patient information.
+- Use five one-tap options with subtle red-to-green accents and a neutral **Not sure** option. Keep each rating unselected by default. The four metrics cover device layout, ease of use, learning value and waveform realism. Show **Poor** and **Excellent** over scores 1 and 5. Ask which role best describes the respondent, with Student, Physician, EMT / Paramedic, Nurse, Instructor / Educator, Other and Prefer not to say. Let respondents skip every field, including sending a blank form. Offer an optional comment and reply email. After a successful submit, show a brief confirmation that respects reduced-motion preferences. Ask for the rhythm or lead in trace reports, and leave out patient information.
 - Default delivery proposal: the ECG-styled HTML form posts to an owner-managed [Formspree](https://formspree.io/) endpoint. Store submissions in the provider dashboard. Send a notification with the subject **New ECG Studio feedback** and label matching mail **ECG Studio / Feedback** in Gmail. Confirm the exact sender and subject from a test notification before saving the Gmail filter.
 - Alternative: [Google Forms](https://support.google.com/docs/answer/2839588) for the form, [response notifications and Google Sheets](https://support.google.com/docs/answer/139706) for review. This provides a direct spreadsheet workflow with Google's form UI.
 - Acceptance: test one anonymous submission and one with a reply address on desktop and phone, verify dashboard entries and correctly labeled email, and confirm the form gives a clear retry state if delivery fails. Keep actual responses out of GitHub and PCM.
@@ -24,6 +24,14 @@
 ## Visitor measurement proposal
 
 Use [Cloudflare Web Analytics](https://developers.cloudflare.com/web-analytics/about/) on the live Pages host. Filter to the ECG project paths and report visits and page views over time. Use device and referrer breakdowns when available. Treat visits as aggregated activity, not a count of named people. The tool starts measuring after installation. The experimental build and review form should stay outside the production totals. Keep optional reply contact information in the feedback system.
+
+## Cross-site insights proposal
+
+The private review now includes a sandbox dashboard with sample ECG Studio and Portfolio traffic, feedback, filters and test notifications. It changes sample data only, in the browser.
+
+- Start with ECG Studio and a reusable site registry keyed by site ID. Use aggregate visits and views by path and time as the site-wide metric. Verify Cloudflare analytics reads for the configured site before depending on an API. Keep any provider credentials server-side.
+- Keep feedback separate from visits. Use the optional, self-reported role for respondent breakdowns only. Count blank submissions separately and exclude both missing and Not sure values from averages. Show the number of answered ratings with every mean. The comment view is owner-only, and reply addresses stay in the feedback system.
+- Send one notification per new useful submission. Use a digest or a milestone threshold for visits. Aggregate metrics and notifications must be verified with a real submission, a deliberate test visit and a reload before onboarding additional sites.
 
 ## Priorities
 
