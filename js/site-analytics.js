@@ -8,7 +8,7 @@
   if (mode === "preview" || window.ECGLayout?.resolvedView() !== document.documentElement.dataset.layout) return;
 
   const beacon = document.createElement("script");
-  beacon.defer = true;
+  beacon.type = "module";
   beacon.src = "https://static.cloudflareinsights.com/beacon.min.js";
   beacon.dataset.cfBeacon = JSON.stringify({ token, spa: false });
   document.head.append(beacon);

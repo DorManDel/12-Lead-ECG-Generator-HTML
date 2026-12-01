@@ -33,6 +33,7 @@ test("only the selected live ECG layout with a configured token loads analytics"
     assert.equal(loadedScripts(overrides).length, 0);
   }
   const [script] = loadedScripts();
+  assert.equal(script.type, "module");
   assert.equal(script.src, "https://static.cloudflareinsights.com/beacon.min.js");
   assert.deepEqual(JSON.parse(script.dataset.cfBeacon), { token: publicToken, spa: false });
 });
