@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; font-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src https://formspree.io; form-action 'none'">
+<meta name="description" content="Share feedback about ECG Studio.">
+<title>Feedback · ECG Studio</title>
+<link rel="icon" href="../assets/favicon.svg">
+<link rel="stylesheet" href="fonts/hebrew.css">
+<style>
+  :root {
+    color-scheme: dark;
+    --page:#0b1420; --panel:#101e2c; --control:#152838; --edge:#314a5c;
+    --ink:#edf7ff; --muted:#afc4d2; --accent:#83edf1; --accent-ink:#06262c;
+    font:16px/1.45 "Rubik Hebrew",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; color:var(--ink); background:radial-gradient(ellipse at 50% 0%,#19313e 0%,var(--page) 56%) fixed; }
+  button,input,textarea,select { font:inherit; }
+  .bar { border-bottom:1px solid #294154; background:#0b142088; }
+  .bar-inner { max-width:48rem; margin:auto; min-height:4.5rem; padding:.75rem 1.25rem; display:flex; align-items:center; gap:.65rem; }
+  .logo { width:2.25rem; height:2.25rem; object-fit:contain; }
+  .brand { font-size:1.05rem; font-weight:700; }
+  .review-tag { margin-left:auto; color:var(--accent); border:1px solid #396575; border-radius:99px; padding:.3rem .6rem; font-size:.81rem; }
+  main { width:min(100% - 2rem,45.5rem); margin:clamp(1.5rem,5vw,3rem) auto; }
+  h1 { margin:0; font-size:clamp(1.75rem,5vw,2.5rem); line-height:1.1; letter-spacing:-.035em; }
+  h2 { margin:0; font-size:1.06rem; }
+  p { margin:.5rem 0 0; }
+  .muted, small { color:var(--muted); }
+  .intro { margin-bottom:1.05rem; max-width:42rem; }
+  .card { border:1px solid var(--edge); border-radius:1.1rem; background:var(--panel); box-shadow:0 18px 48px #040a1490, inset 0 1px #b6a9ed28; }
+  form { padding:clamp(1rem,3vw,1.55rem); }
+  fieldset { border:0; padding:0; margin:0; min-width:0; }
+  .visually-hidden { position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  .rating-row { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:.42rem 1rem; padding:.65rem 0; border-bottom:1px solid #294154; }
+  .rating-label { font-weight:650; }
+  .rating-heading { display:flex; align-items:center; justify-content:space-between; min-width:0; gap:.5rem; }
+  .clear-rating { min-height:2.75rem; padding:0 .4rem; color:var(--muted); background:transparent; border-color:transparent; font-size:.875rem; }
+  .clear-rating:hover { color:var(--ink); background:#253849; }
+  .clear-rating:disabled { visibility:hidden; }
+  .scale { --columns:repeat(5,2.75rem) 4.75rem; }
+  .choices, .scale-ends { display:grid; grid-template-columns:var(--columns); gap:.25rem; }
+  .scale-ends { align-items:end; padding:0 0 .2rem; font-size:.75rem; color:var(--muted); }
+  .scale-ends span:first-child { grid-column:1; text-align:center; }
+  .scale-ends span:last-child { grid-column:5; text-align:center; justify-self:center; }
+  .choice { --tone:#afc4d2; position:relative; cursor:pointer; }
+  .choice:has([value="1"]) { --tone:#f2a4ae; }
+  .choice:has([value="2"]) { --tone:#efba95; }
+  .choice:has([value="3"]) { --tone:#f0d48f; }
+  .choice:has([value="4"]) { --tone:#a4d8db; }
+  .choice:has([value="5"]) { --tone:#9cdfb5; }
+  .choice input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer; }
+  .choice span { display:grid; place-items:center; min-height:2.75rem; height:100%; border:1px solid #355065; border-radius:.55rem; color:var(--tone); background:var(--control); font-size:.875rem; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .choice input:hover + span { border-color:var(--tone); }
+  .choice input:checked + span { color:var(--ink); background:#243747; background:color-mix(in srgb,var(--tone) 22%,var(--control)); border-color:var(--tone); box-shadow:inset 0 0 0 1px currentColor; font-weight:700; }
+  :focus-visible, .choice input:focus-visible + span { outline:2px solid var(--accent); outline-offset:3px; }
+  .details { display:grid; gap:.75rem; margin:.9rem 0 1rem; }
+  .field { display:grid; gap:.25rem; font-weight:650; }
+  .field small { font-weight:400; }
+  select, textarea, input[type="email"] { color:var(--ink); background:#0d1b29; border:1px solid #355065; padding:.55rem .7rem; border-radius:.6rem; min-height:2.75rem; width:100%; }
+  textarea { min-height:4.5rem; resize:vertical; }
+  select { appearance:none; background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%); background-position:calc(100% - 17px) 50%,calc(100% - 12px) 50%; background-size:5px 5px; background-repeat:no-repeat; padding-right:2.2rem; }
+  .actions { display:flex; flex-wrap:wrap; align-items:center; gap:.55rem 1rem; border-top:1px solid #294154; padding-top:1rem; }
+  button { padding:.6rem .95rem; border-radius:.65rem; border:1px solid var(--accent); background:var(--accent); color:var(--accent-ink); font-weight:700; cursor:pointer; min-height:2.75rem; }
+  button:hover { background:#bafaff; }
+  button:disabled { opacity:.65; cursor:default; }
+  .delivery { width:min(100%,20rem); margin-top:.6rem; }
+  .delivery svg { display:block; width:100%; height:auto; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .ecg-trace { stroke:#365c6b; }
+  .ecg-pulse { stroke:var(--accent); stroke-dasharray:12 88; animation:transmit .85s linear infinite; }
+  .delivery-envelope { stroke:var(--accent); transform-origin:275px 27px; animation:envelope .85s ease-in-out infinite; }
+  @keyframes transmit { from { stroke-dashoffset:100; } to { stroke-dashoffset:0; } }
+  @keyframes envelope { 0%,65%,100% { transform:scale(1); } 82% { transform:scale(1.08); } }
+  #delivery-message { color:var(--muted); }
+  #delivery-message:empty { margin:0; }
+  #delivery-message[data-error] { color:#ffb6b6; }
+  .actions small { font-size:.82rem; }
+  .outcome { padding:clamp(1rem,3vw,1.55rem); }
+  #feedback-unavailable { margin-top:1rem; }
+  .confirmation { display:flex; align-items:center; gap:.7rem; }
+  .checkmark { width:2.1rem; height:2.1rem; flex:none; border-radius:50%; padding:.33rem; background:#194138; color:#a0eac2; }
+  .outcome:not([hidden]) .checkmark { animation:confirm .42s cubic-bezier(.25,.7,.3,1.25) both; }
+  @keyframes confirm { from { opacity:0; transform:scale(.65); } to { opacity:1; transform:scale(1); } }
+  dl { margin:1rem 0; }
+  dl:empty { margin:0; }
+  dl:empty + button { margin-top:.9rem; }
+  dl div { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.5fr); gap:.7rem; padding:.55rem 0; border-bottom:1px solid #294154; }
+  dl .result-wide { grid-template-columns:minmax(0,1fr); gap:.1rem; }
+  dt { color:var(--muted); }
+  dd { margin:0; overflow-wrap:anywhere; white-space:pre-wrap; }
+  .preview-link { display:inline-block; margin-top:1rem; color:var(--accent); font-size:.875rem; }
+  @media(max-width:34rem) {
+    .rating-row { grid-template-columns:minmax(0,1fr); padding:.55rem 0; }
+    .scale { --columns:repeat(5,minmax(0,1fr)) minmax(4.6rem,1.6fr); }
+  }
+  @media(prefers-reduced-motion:reduce) {
+    .outcome:not([hidden]) .checkmark,.ecg-pulse,.delivery-envelope { animation:none; }
+  }
+  @media(forced-colors:active) {
+    .choice input:checked + span { border:2px solid Highlight; color:Highlight; }
+  }
+</style>
+</head>
+<body>
+<header class="bar"><div class="bar-inner">
+  <img class="logo" src="../assets/icon-try.png" alt="">
+  <span class="brand">ECG Studio</span>
+  <span class="review-tag" id="preview-tag" hidden>Form preview</span>
+</div></header>
+<main>
+  <h1>Share feedback</h1>
+  <p class="muted intro" id="feedback-intro" hidden>Every question is optional. You can submit an empty form.</p>
+  <section class="card outcome" id="feedback-unavailable">
+    <p class="muted">The feedback form is being connected. You can report an issue or suggest an improvement on GitHub.</p>
+    <a class="preview-link" href="https://github.com/DorManDel/12-Lead-ECG-Generator-HTML/issues">Open GitHub Issues</a>
+  </section>
+  <form class="card" id="feedback" hidden>
+    <fieldset id="fields" aria-label="Feedback questions">
+    <div id="ratings"></div>
+    <div class="details">
+      <div class="field">
+        <label for="role">Which best describes you?</label>
+        <select id="role" name="role">
+          <option value="">Choose a role</option>
+          <option value="student">Student</option>
+          <option value="physician">Physician</option>
+          <option value="emt">EMT / Paramedic</option>
+          <option value="nurse">Nurse</option>
+          <option value="instructor">Instructor / Educator</option>
+          <option value="other">Other</option>
+          <option value="prefer-not">Prefer not to say</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="comment">What should we improve? <small>(optional)</small></label>
+        <textarea id="comment" name="comment" dir="auto" aria-describedby="note" maxlength="800" rows="2" placeholder="For a waveform issue, name the rhythm or lead."></textarea>
+        <small id="note">Please leave out patient information.</small>
+      </div>
+      <div class="field">
+        <label for="reply-email">Reply email <small>(optional)</small></label>
+        <input id="reply-email" name="reply-email" type="email" autocomplete="email" maxlength="254" aria-describedby="email-note" placeholder="you@example.com">
+        <small id="email-note">Add your email if you’d like a reply.</small>
+      </div>
+    </div>
+    <input name="_gotcha" type="text" hidden tabindex="-1" autocomplete="off" aria-hidden="true">
+    </fieldset>
+    <div class="actions"><button id="submit" type="submit" disabled>Send feedback</button><small id="submit-note"></small></div>
+    <div class="delivery" id="delivery" hidden>
+      <svg viewBox="0 0 310 52" aria-hidden="true" focusable="false">
+        <path class="ecg-trace" d="M4 27h40l9-7 9 7h17l7 7 8-27 10 39 11-19h34l12-9 12 9h71" pathLength="100"/>
+        <path class="ecg-pulse" d="M4 27h40l9-7 9 7h17l7 7 8-27 10 39 11-19h34l12-9 12 9h71" pathLength="100"/>
+        <g class="delivery-envelope"><rect x="251" y="12" width="49" height="31" rx="5"/><path d="m253 16 22.5 16L298 16"/></g>
+      </svg>
+    </div>
+    <p id="delivery-message" role="status"></p>
+  </form>
+  <section class="card outcome" id="outcome" hidden aria-labelledby="result-title">
+    <div class="confirmation">
+      <svg class="checkmark" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 12 4 4L19 6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <h2 id="result-title" tabindex="-1">Submission preview</h2>
+    </div>
+    <p class="muted" id="result-note"></p>
+    <dl id="result"></dl>
+    <button type="button" id="edit" hidden>Edit answers</button>
+    <a class="preview-link" id="return-link" href="../" hidden>Back to ECG Studio</a>
+  </section>
+  <a class="preview-link" id="insights-link" href="insights/" hidden>View sample analytics</a>
+</main>
+<script src="../js/site-services.js" defer></script>
+<script src="form.js" defer></script>
+</body>
+</html>

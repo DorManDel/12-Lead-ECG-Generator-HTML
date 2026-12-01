@@ -38,7 +38,9 @@
   <link rel="stylesheet" href="style.clean.css" />
   <link rel="stylesheet" href="style.theme.css" />
   <link rel="stylesheet" href="style.desktop-extras.css?v=studio-v1-desktop-2" />
-  <script src="js/ecg-layout.js?v=3"></script>
+  <script src="js/ecg-layout.js?v=4"></script>
+<script defer src="js/site-services.js"></script>
+<script defer src="js/site-analytics.js"></script>
 </head>
 
 <body>
@@ -202,7 +204,7 @@
 
 
       <!-- ECG CANVAS -->
-      <div class="desktop-paper-tools"><label>Lead <select id="desktopLead" aria-label="Lead to display"></select></label><small>Print / PDF · 12 leads</small></div>
+      <div class="desktop-paper-tools"><label>Lead <select id="desktopLead" aria-label="Lead to display"></select></label><div class="desktop-paper-meta"><small>Print / PDF · 12 leads</small><a href="feedback/" target="_blank" rel="noopener">Send feedback</a></div></div>
       <section class="paper-shell" aria-label="ECG print preview">
         <div class="ecg-center-wrapper">
           <canvas id="ecgCanvas" width="1600" height="1000"></canvas>
@@ -393,6 +395,7 @@
 
       <div class="settings-body manual-body">
         <div id="desktopExplorer"></div>
+        <p><a href="feedback/" target="_blank" rel="noopener">Share feedback</a></p>
         <details><summary>Classic quick start</summary>
 
         <section class="manual-section">
