@@ -16,14 +16,14 @@
 ## Feedback proposal
 
 - Add **Share feedback** to mobile **About & Contact** and the corresponding desktop information entry. Keep **Report a bug on GitHub** as a secondary link.
-- Ask for four optional ratings from 1 to 5 with **Not sure**: responsiveness, ease of use, learning value and perceived waveform accuracy. Offer an optional role and a short comment. Ask for the rhythm or lead if the report concerns an ECG trace. Avoid collecting names, email addresses or patient information in the initial version.
+- Use five one-tap options with subtle red-to-green accents and a neutral **Not sure** option. Keep each rating unselected by default. The four metrics cover device layout, ease of use, learning value and waveform realism. Offer a short comment and a collapsed optional role. Allow anonymous submission without sign-in; an optional reply email is only for people who request a response. Ask for the rhythm or lead in trace reports, and leave out patient information.
 - Default delivery proposal: the ECG-styled HTML form posts to an owner-managed [Formspree](https://formspree.io/) endpoint. Store submissions in the provider dashboard. Send a notification with the subject **New ECG Studio feedback** and label matching mail **ECG Studio / Feedback** in Gmail. Confirm the exact sender and subject from a test notification before saving the Gmail filter.
 - Alternative: [Google Forms](https://support.google.com/docs/answer/2839588) for the form, [response notifications and Google Sheets](https://support.google.com/docs/answer/139706) for review. This provides a direct spreadsheet workflow with Google's form UI.
-- Acceptance: test a sample submission on desktop and phone, verify one dashboard entry and one correctly labeled email, and confirm the form gives a clear retry state if delivery fails. Keep actual responses out of GitHub and PCM.
+- Acceptance: test one anonymous submission and one with a reply address on desktop and phone, verify dashboard entries and correctly labeled email, and confirm the form gives a clear retry state if delivery fails. Keep actual responses out of GitHub and PCM.
 
 ## Visitor measurement proposal
 
-Use [Cloudflare Web Analytics](https://developers.cloudflare.com/web-analytics/about/) on the live Pages host. Filter to the ECG project paths and report visits and page views over time. Use device and referrer breakdowns when available. Treat visits as aggregated activity, not a count of named people. The tool starts measuring after installation. The experimental build and review form should stay outside the production totals. For named feedback, consider an explicit opt-in contact field only if follow-up is valuable.
+Use [Cloudflare Web Analytics](https://developers.cloudflare.com/web-analytics/about/) on the live Pages host. Filter to the ECG project paths and report visits and page views over time. Use device and referrer breakdowns when available. Treat visits as aggregated activity, not a count of named people. The tool starts measuring after installation. The experimental build and review form should stay outside the production totals. Keep optional reply contact information in the feedback system.
 
 ## Priorities
 
