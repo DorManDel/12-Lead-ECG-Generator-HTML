@@ -77,7 +77,7 @@ a{color:#88e3ed}
 .nav-scroller{padding:12px;overflow:auto}
 .nav-item{width:100%;display:flex;align-items:center;gap:13px;background:transparent;border:0;border-radius:12px;padding:12px;text-align:left;color:#eaf7ff;font-size:13px;margin:1px 0}
 .nav-item:hover,.nav-item:focus-visible{background:#24465b}
-.nav-item svg{color:#74e2eb}
+.nav-item > svg{width:19px;height:19px;flex:none;color:#74e2eb}
 .nav-sep{border-top:1px solid #345061;margin:10px 6px}
 .theme-row{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 8px}
 .toggle{width:60px;height:31px;border:1px solid #60798a;border-radius:20px;background:#21364a;position:relative;display:flex;justify-content:space-between;align-items:center;color:#efc973;padding:0 7px}

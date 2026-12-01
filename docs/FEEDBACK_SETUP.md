@@ -12,7 +12,13 @@ The real form sends ratings, optional role, optional comment and optional reply 
 
 ## Visits
 
-1. In [Cloudflare Web Analytics](https://developers.cloudflare.com/web-analytics/), add the production hostname `dormandel.github.io` in manual mode and use the public site token from the generated JavaScript snippet as `webAnalyticsToken`. The browser beacon token is separate from a private Cloudflare API token.
+1. Open [Cloudflare Web Analytics](https://developers.cloudflare.com/web-analytics/get-started/) and choose **Add a site**. Under **Set up hostname**, type or paste the value below into the editable field. A list with no active Cloudflare sites is normal for a hostname served from GitHub Pages. Select the option that appears for the typed hostname, then choose **Done**.
+
+   ```text
+   dormandel.github.io
+   ```
+
+   During **Installation**, copy the generated snippet. If you already left this screen, open the site's **Manage site** to find it again. Use the public beacon token in the snippet as `webAnalyticsToken`.
 2. Visit the live simulator on desktop and phone and verify visits and page views in Cloudflare. Filter to `/12-Lead-ECG-Generator-HTML/` and its mobile layout. The loader excludes the form, embedded previews, and the initial page of an automatic device redirect. Intentionally switching layouts can register a new page view.
 3. View results in Cloudflare first. Join aggregate reporting to the private cross-site dashboard only after the pilot is verified. Avoid storing identities, waveform settings or feedback content in traffic reporting.
 
