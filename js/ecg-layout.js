@@ -15,6 +15,11 @@
     const base=new URL(current==="mobile"?"../":"./",win.location.href);
     const key="ecg-layout-handoff:"+base.pathname;
     let capture, timer, navigating=false;
+    const studio=new URLSearchParams(win.location.search).get('studio')==='1';
+    const snapshotKey='ecg-studio-builder:v1:'+base.pathname;
+    function persist(){if(studio&&capture)try{win.localStorage.setItem(snapshotKey,JSON.stringify(capture()));}catch{}}
+    if(studio){win.addEventListener('pagehide',persist);win.addEventListener('visibilitychange',()=>{if(win.document?.visibilityState==='hidden')persist()});win.addEventListener('change',persist);}
+    function restore(){if(studio)try{return JSON.parse(win.localStorage.getItem(snapshotKey))}catch{}return null;}
     const mode=()=>new URLSearchParams(win.location.search).get("view");
     const storageKey=name=>base.pathname.includes("/dev/engine/")?"ecg-preview:"+base.pathname+":"+name:name;
     const resolvedView=()=>desiredView(mode(),media.matches);
@@ -40,10 +45,10 @@
     return {registerCapture(fn){capture=fn;},takeHandoff(){
       try{
         const raw=win.sessionStorage.getItem(key);
-        if(!raw)return null;
+        if(!raw)return restore();
         win.sessionStorage.removeItem(key);
         const handoff=JSON.parse(raw);
-        return handoff.target===current&&Date.now()-handoff.at<30000?handoff.value:null;
+        return handoff.target===current&&Date.now()-handoff.at<30000?handoff.value:restore();
       }catch{return null;}
     },storageKey,resolvedView};
   }

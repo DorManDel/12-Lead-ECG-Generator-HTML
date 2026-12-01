@@ -377,6 +377,11 @@ function applyViewport() {
   output.hidden = !prefs.diagnostics;
   if (prefs.diagnostics) {
     output.textContent = `${orientation} · ${visibleWidth}×${paperHeight} px · ${layout.columns} col · grid ${prefs.gridSize} px · zoom ${Math.round(zoom * 100)}%`;
+    if (new URLSearchParams(location.search).get("studio")==="1") {
+      const ctm=svg.getScreenCTM();
+      const m=ctm&&window.StudioCalibration?.measure(prefs.gridSize,zoom,Math.hypot(ctm.a,ctm.b),Math.hypot(ctm.c,ctm.d),layout.gain,ECG.calibration.speed);
+      if(m)output.textContent += ` · expected ${m.expectedGrid.toFixed(2)} px / mapped ${m.actualGridX.toFixed(2)}×${m.actualGridY.toFixed(2)} px · ${m.msPerSquare} ms · ${m.mvPerSquare.toFixed(3)} mV/sq · ${m.pass?"within 1%":"scale deviation"}`;
+    }
   }
 }
 

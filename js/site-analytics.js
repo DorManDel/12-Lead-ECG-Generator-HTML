@@ -5,7 +5,7 @@
       !/^\/12-Lead-ECG-Generator-HTML\/(?:mobile\/)?(?:index\.html)?$/.test(location.pathname)) return;
 
   const mode = new URLSearchParams(location.search).get("view");
-  if (mode === "preview" || window.ECGLayout?.resolvedView() !== document.documentElement.dataset.layout) return;
+  if (new URLSearchParams(location.search).get("studio")==="1" || mode === "preview" || window.ECGLayout?.resolvedView() !== document.documentElement.dataset.layout) return;
 
   const beacon = document.createElement("script");
   beacon.type = "module";
